@@ -102,10 +102,9 @@ Fill in this table with your group's names and contributions. Avoid adding passw
 
 | Team member | Contribution |
 | --- | --- |
-| Member 1 | Project coordination and integration |
-| Member 2 | Student profiles and authentication |
-| Member 3 | Attendance, events, and exams |
-| Member 4 | Library, notices, and interface styling |
+| Member 1 |  Project coordination and integration Student profiles and authentication |
+| Member 2 | Attendance, events, and exams |
+| Member 3 | Library, notices, and interface styling |
 
 ## Sharing Notes
 
