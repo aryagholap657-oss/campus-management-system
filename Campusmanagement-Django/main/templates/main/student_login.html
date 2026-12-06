@@ -1,0 +1,32 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#fff8fc"><title>Student Login | Our Campus</title>
+    <link rel="stylesheet" href="{% static 'main/style.css' %}">
+</head>
+<body class="portal-page">
+    <header class="portal-header"><a class="brand" href="{% url 'home' %}"><span class="brand-mark">✿</span> our campus</a><a class="portal-home-link" href="{% url 'home' %}">← Back to home</a></header>
+    <main class="portal-main">
+        <section class="portal-card">
+            <span class="portal-icon portal-icon-pink" aria-hidden="true">♡</span>
+            <span class="section-kicker">YOUR CAMPUS, YOUR COMMUNITY</span>
+            <h1 class="portal-title">Student <em>Login</em></h1>
+            <p class="portal-copy">Welcome back! Sign in with the roll number and password linked to your student account.</p>
+            {% include 'main/partials/messages.html' %}
+            {% if error %}<p class="portal-error" role="alert">{{ error }}</p>{% endif %}
+            <form method="post" class="portal-form">
+                {% csrf_token %}
+                <label for="student-id">Roll Number</label>
+                <input id="student-id" name="username" type="text" placeholder="e.g. STU-1024" autocomplete="username" required>
+                <label for="student-password">Password</label>
+                <input id="student-password" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required>
+                <button class="button button-primary portal-submit" type="submit">Login <span aria-hidden="true">↗</span></button>
+            </form>
+            <p class="portal-switch">New here? <a href="{% url 'student_register' %}">Register as a student</a> · Admin? <a href="{% url 'admin_login' %}">Log in here</a></p>
+        </section>
+        <span class="portal-decoration portal-decoration-one" aria-hidden="true">✿</span><span class="portal-decoration portal-decoration-two" aria-hidden="true">✧</span>
+    </main>
+</body>
+</html>

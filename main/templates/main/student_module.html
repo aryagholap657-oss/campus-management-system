@@ -1,0 +1,20 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>{{ module.student_title }} | Our Campus</title><link rel="stylesheet" href="{% static 'main/style.css' %}?v=20261206"></head>
+<body class="portal-page">
+    <header class="portal-header"><a class="brand" href="{% url 'home' %}"><span class="brand-mark">✿</span> our campus</a><div class="dashboard-nav-actions"><span class="dashboard-nav-name">Hi, {{ student_name }}</span><form method="post" action="{% url 'student_logout' %}">{% csrf_token %}<button class="logout-button" type="submit">Log out</button></form></div></header>
+    <main class="module-main">
+        {% include 'main/partials/messages.html' %}
+        <a class="module-back-link" href="{{ dashboard_url }}">← Back to student dashboard</a>
+        <section class="module-heading"><span class="dashboard-tile-icon module-heading-icon" aria-hidden="true">{{ module.icon }}</span><div><span class="section-kicker">YOUR CAMPUS SPACE</span><h1 class="portal-title">{{ module.student_title }}</h1><p>{{ module.student_description }}</p></div></section>
+
+        {% if module.slug == 'attendance' %}
+            <section class="attendance-summary"><div><span class="dashboard-label">OVERALL ATTENDANCE</span><strong>{{ overall_attendance }}%</strong></div><p>Calculated from your recorded lectures.</p></section>
+            <section class="module-records"><div class="module-records-heading"><h2>Subject-wise attendance</h2><span class="record-count">{{ records|length }} subject{{ records|length|pluralize }}</span></div>{% if records %}<div class="module-record-grid">{% for record in records %}<article class="module-record-card">{% for cell in record.cells %}<div class="record-field"><span>{{ cell.label }}</span><p>{{ cell.value }}</p></div>{% endfor %}</article>{% endfor %}</div>{% else %}<div class="module-empty"><span>✧</span><p>Attendance will appear after your instructors record lectures.</p></div>{% endif %}</section>
+        {% elif module.slug == 'events' %}
+            <section class="module-records"><div class="module-records-heading"><h2>College events</h2><span class="record-count">{{ records|length }} event{{ records|length|pluralize }}</span></div>{% if records %}<div class="module-record-grid">{% for event in records %}<article class="module-record-card"><span class="event-state">{% if event.registration_open %}UPCOMING{% else %}COMPLETED OR CLOSED{% endif %}</span>{% for cell in event.cells %}<div class="record-field"><span>{{ cell.label }}</span><p>{{ cell.value|linebreaksbr }}</p></div>{% endfor %}{% if event.registered %}<span class="dashboard-status">You're registered ✓</span>{% elif event.registration_open %}<form method="post" action="{% url 'event_register' event.id %}">{% csrf_token %}<button class="button button-primary" type="submit">Register for event</button></form>{% else %}<span class="dashboard-status">Registration closed</span>{% endif %}</article>{% endfor %}</div>{% else %}<div class="module-empty"><span>✧</span><p>No published events are available right now.</p></div>{% endif %}</section>
+        {% elif module.slug == 'notices' %}
+            <section class="module-records"><div class="module-records-heading"><h2>Published notices</h2><span class="record-count">{{ records|length }} notice{{ records|length|pluralize }}</span></div>{% if records %}<div class="notice-list">{% for notice in records %}<article class="notice-card {% if notice.is_important %}notice-important{% endif %}"><div class="notice-meta">{% if notice.is_important %}<span class="important-label">IMPORTANT</span>{% endif %}<time>{{ notice.posted_at|date:'M d, Y' }}</time></div><h2>{{ notice.title }}</h2><p>{{ notice.message|linebreaksbr }}</p></article>{% endfor %}</div>{% else %}<div class="module-empty"><span>✧</span><p>There are no published notices yet.</p></div>{% endif %}</section>
+        {% endif %}
+    </main>
+</body></html>

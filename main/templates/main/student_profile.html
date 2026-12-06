@@ -1,0 +1,13 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Student Details | Our Campus</title><link rel="stylesheet" href="{% static 'main/style.css' %}?v=20261206"></head>
+<body class="portal-page">
+    <header class="portal-header"><a class="brand" href="{% url 'home' %}"><span class="brand-mark">✿</span> our campus</a><div class="dashboard-nav-actions"><span class="dashboard-nav-name">Hi, {{ student_name }}</span><form method="post" action="{% url 'student_logout' %}">{% csrf_token %}<button class="logout-button" type="submit">Log out</button></form></div></header>
+    <main class="module-main">
+        {% include 'main/partials/messages.html' %}
+        <a class="module-back-link" href="{{ dashboard_url }}">← Back to student dashboard</a>
+        <section class="module-heading"><span class="dashboard-tile-icon module-heading-icon" aria-hidden="true">♡</span><div><span class="section-kicker">YOUR STUDENT PROFILE</span><h1 class="portal-title">Student Details</h1><p>Keep your contact and academic information up to date.</p></div></section>
+        <article class="module-record-card"><span class="dashboard-label">REGISTERED FULL NAME</span><h2>{{ profile.name }}</h2><p>{{ profile.student_id }}{% if profile.course %} · {{ profile.course }}{% endif %}</p></article>
+        <section class="module-form-card"><div class="profile-completion-heading"><h2>Profile completion</h2><strong>{{ profile.profile_completion }}%</strong></div><div class="progress-track"><i style="width: {{ profile.profile_completion }}%"></i></div><form method="post" class="module-form profile-edit-form">{% csrf_token %}{{ form.as_p }}<button class="button button-primary" type="submit">Save profile <span aria-hidden="true">↗</span></button></form></section>
+    </main>
+</body></html>

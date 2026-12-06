@@ -1,0 +1,68 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#fff8fc"><title>{% if role == 'student' %}{{ module.student_title }}{% else %}{{ module.admin_title }}{% endif %} | Our Campus</title>
+    <link rel="stylesheet" href="{% static 'main/style.css' %}">
+</head>
+<body class="portal-page module-page">
+    <header class="portal-header">
+        <a class="brand" href="{% url 'home' %}"><span class="brand-mark">✿</span> our campus</a>
+        <div class="dashboard-nav-actions">
+            <span class="dashboard-nav-name">{% if role == 'student' %}Hi, {{ student_name }}{% else %}{{ student_name }}{% endif %}</span>
+            {% if role == 'student' %}
+                <form method="post" action="{% url 'student_logout' %}">{% csrf_token %}<button class="logout-button" type="submit">Log out <span aria-hidden="true">↗</span></button></form>
+            {% else %}
+                <form method="post" action="{% url 'admin_logout' %}">{% csrf_token %}<button class="logout-button" type="submit">Log out <span aria-hidden="true">↗</span></button></form>
+            {% endif %}
+        </div>
+    </header>
+    <main class="module-main">
+        <a class="module-back-link" href="{{ dashboard_url }}">← Back to {% if role == 'student' %}student{% else %}admin{% endif %} dashboard</a>
+        <section class="module-heading">
+            <span class="dashboard-tile-icon module-heading-icon" aria-hidden="true">{{ module.icon }}</span>
+            <div><span class="section-kicker">{% if role == 'student' %}STUDENT CAMPUS SPACE{% else %}ADMIN MANAGEMENT SPACE{% endif %}</span>
+            <h1 class="portal-title">{% if role == 'student' %}{{ module.student_title }}{% else %}{{ module.admin_title }}{% endif %}</h1>
+            <p>{% if role == 'student' %}{{ module.student_description }}{% else %}{{ module.admin_description }}{% endif %}</p></div>
+        </section>
+
+        {% if role == 'admin' %}
+        <section class="module-form-card">
+            <h2>{{ form_title }}</h2>
+            <form method="post" class="module-form">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button class="button button-primary" type="submit">{{ submit_label }} <span aria-hidden="true">↗</span></button>
+                {% if is_edit %}<a class="module-cancel" href="{% url 'admin_module' module.slug %}">Cancel</a>{% endif %}
+            </form>
+        </section>
+        {% endif %}
+
+        <section class="module-records">
+            <div class="module-records-heading"><div><span class="section-kicker">CAMPUS RECORDS</span><h2>{% if role == 'student' %}Your records{% else %}Current records{% endif %}</h2></div><span class="record-count">{{ records|length }} record{{ records|length|pluralize }}</span></div>
+            {% if records %}
+                <div class="module-record-grid">
+                    {% for record in records %}
+                    <article class="module-record-card">
+                        {% for cell in record.cells %}<div class="record-field"><span>{{ cell.label }}</span><p>{{ cell.value|linebreaksbr }}</p></div>{% endfor %}
+                        {% if role == 'admin' %}
+                        <div class="record-actions"><a class="record-edit-link" href="{{ record.edit_url }}">Edit</a><form method="post" action="{{ record.delete_url }}" data-confirm-delete>{% csrf_token %}<button class="record-delete-button" type="submit">Delete</button></form></div>
+                        {% endif %}
+                    </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="module-empty"><span aria-hidden="true">✧</span><p>{{ empty_message }}</p></div>
+            {% endif %}
+        </section>
+    </main>
+    <script>
+        document.querySelectorAll('[data-confirm-delete]').forEach((form) => {
+            form.addEventListener('submit', (event) => {
+                if (!window.confirm('Delete this record?')) event.preventDefault();
+            });
+        });
+    </script>
+</body>
+</html>

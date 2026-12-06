@@ -1,0 +1,30 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#fff8fc"><title>Student Dashboard | Our Campus</title>
+    <link rel="stylesheet" href="{% static 'main/style.css' %}">
+</head>
+<body class="portal-page dashboard-page">
+    <header class="portal-header">
+        <a class="brand" href="{% url 'home' %}"><span class="brand-mark">✿</span> our campus</a>
+        <div class="dashboard-nav-actions"><span class="dashboard-nav-name">Hi, {{ student_name }}</span><form method="post" action="{% url 'student_logout' %}">{% csrf_token %}<button class="logout-button" type="submit">Log out <span aria-hidden="true">↗</span></button></form></div>
+    </header>
+    <main class="dashboard-frame">
+        <aside class="dashboard-sidebar"><span class="section-kicker">STUDENT MENU</span><nav aria-label="Student modules">{% for module in modules %}<a href="{{ module.url }}"><span aria-hidden="true">{{ module.icon }}</span>{{ module.title }}</a>{% endfor %}</nav><div class="profile-progress"><span>Profile complete</span><strong>{{ profile.profile_completion }}%</strong><div class="progress-track"><i style="width: {{ profile.profile_completion }}%"></i></div></div></aside>
+        <div class="dashboard-main">
+        {% include 'main/partials/messages.html' %}
+        <section class="dashboard-welcome"><span class="section-kicker">YOUR STUDENT SPACE</span><h1 class="portal-title">Welcome, <em>{{ student_name }}!</em> <span aria-hidden="true">☀</span></h1><p>Your campus life, all in one place. Choose a module to explore.</p></section>
+        <section class="dashboard-grid" aria-label="Student dashboard modules">
+            {% for module in modules %}
+            <a class="dashboard-tile dashboard-link-tile {% cycle 'tile-rose' 'tile-lilac' 'tile-peach' 'tile-mint' 'tile-sky' 'tile-butter' %}" href="{{ module.url }}">
+                <span class="dashboard-tile-icon" aria-hidden="true">{{ module.icon }}</span><span class="dashboard-label">CAMPUS MODULE {{ forloop.counter|stringformat:'02d' }}</span><h2>{{ module.title }}</h2><p>{{ module.description }}</p><span class="dashboard-status">Open module <span aria-hidden="true">↗</span></span>
+            </a>
+            {% endfor %}
+        </section>
+        <a class="button button-light dashboard-back" href="{% url 'home' %}">Back to campus home <span aria-hidden="true">↗</span></a>
+        </div>
+    </main>
+</body>
+</html>

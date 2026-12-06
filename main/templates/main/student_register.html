@@ -1,0 +1,31 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#F4F7FA"><title>Student Registration | Our Campus</title>
+    <link rel="stylesheet" href="{% static 'main/style.css' %}?v=20261206">
+</head>
+<body class="portal-page">
+    <header class="portal-header">
+        <a class="brand" href="{% url 'home' %}"><span class="brand-mark">✿</span> our campus</a>
+        <a class="portal-home-link" href="{% url 'student_login' %}">Already registered? Log in</a>
+    </header>
+    <main class="portal-main registration-main">
+        <section class="portal-card registration-card">
+            <span class="portal-icon" aria-hidden="true">＋</span>
+            <span class="section-kicker">JOIN YOUR CAMPUS COMMUNITY</span>
+            <h1 class="portal-title">Student <em>Registration</em></h1>
+            <p class="portal-copy">Create your student profile and login using your roll number and password.</p>
+            <form method="post" class="portal-form">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button class="button button-primary portal-submit" type="submit">Create account <span aria-hidden="true">↗</span></button>
+            </form>
+            <p class="portal-switch">Need staff access? <a href="{% url 'admin_login' %}">Admin login</a></p>
+        </section>
+        <span class="portal-decoration portal-decoration-one" aria-hidden="true">✿</span>
+        <span class="portal-decoration portal-decoration-two" aria-hidden="true">✧</span>
+    </main>
+</body>
+</html>

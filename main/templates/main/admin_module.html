@@ -1,0 +1,48 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>{{ module.admin_title }} | Our Campus</title><link rel="stylesheet" href="{% static 'main/style.css' %}?v=20261206"></head>
+<body class="portal-page">
+<header class="portal-header"><a class="brand" href="{% url 'home' %}"><span class="brand-mark">✿</span> our campus</a><div class="dashboard-nav-actions"><span class="dashboard-nav-name">{{ student_name }}</span><form method="post" action="{% url 'admin_logout' %}">{% csrf_token %}<button class="logout-button" type="submit">Log out</button></form></div></header>
+<main class="dashboard-frame module-frame">
+    <aside class="dashboard-sidebar"><span class="section-kicker">ADMIN MENU</span><nav aria-label="Admin modules"><a href="{% url 'admin_dashboard' %}"><span>⌂</span>Dashboard</a>{% for item in nav_modules %}<a href="{{ item.url }}"><span aria-hidden="true">{{ item.icon }}</span>{{ item.title }}</a>{% endfor %}</nav></aside>
+    <div class="dashboard-main module-content">
+        {% include 'main/partials/messages.html' %}
+        <a class="module-back-link" href="{{ dashboard_url }}">← Back to admin dashboard</a>
+        <section class="module-heading"><span class="dashboard-tile-icon module-heading-icon" aria-hidden="true">{{ module.icon }}</span><div><span class="section-kicker">CAMPUS MANAGEMENT</span><h1 class="portal-title">{{ module.admin_title }}</h1><p>{{ module.admin_description }}</p></div></section>
+
+        {% if module.slug == 'students' %}<form class="module-search" method="get"><label for="student-search">Search by name, roll number or PRN</label><div><input id="student-search" type="search" name="q" value="{{ search }}" placeholder="Search students"><button class="button button-light" type="submit">Search</button></div></form>{% endif %}
+        {% if module.slug == 'attendance' and report_student %}<div class="module-shortcuts"><span>Attendance report for {{ report_student.name }}</span></div>{% endif %}
+
+        <section class="module-form-card">
+            <h2>{{ form_title }}</h2>
+            <form method="post" class="module-form">{% csrf_token %}{{ form.as_p }}<button class="button button-primary" type="submit">{{ submit_label }} <span aria-hidden="true">↗</span></button>{% if is_edit %}<a class="module-cancel" href="{% url 'admin_module' module.slug %}">Cancel</a>{% endif %}</form>
+        </section>
+
+        {% if module.slug == 'attendance' and not module.resource %}
+        <section class="module-form-card"><h2>Manage subjects</h2><form method="post" class="module-form">{% csrf_token %}<input type="hidden" name="action" value="subjects">{{ subject_form.as_p }}<button class="button button-primary" type="submit">Add subject <span aria-hidden="true">↗</span></button></form></section>
+        <section class="module-records"><div class="module-records-heading"><h2>Subjects</h2><span class="record-count">{{ subject_rows|length }} subject{{ subject_rows|length|pluralize }}</span></div>{% if subject_rows %}<div class="module-record-grid">{% for record in subject_rows %}<article class="module-record-card">{% for cell in record.cells %}<div class="record-field"><span>{{ cell.label }}</span><p>{{ cell.value }}</p></div>{% endfor %}<div class="record-actions"><a class="record-edit-link" href="{{ record.edit_url }}">Edit</a></div></article>{% endfor %}</div>{% else %}<div class="module-empty"><p>No subjects have been added yet.</p></div>{% endif %}</section>
+        {% endif %}
+
+        {% if module.slug == 'exams' and not module.resource %}
+        <section class="module-form-card"><h2>Enter or publish student results</h2><form method="post" class="module-form">{% csrf_token %}<input type="hidden" name="action" value="results">{{ result_form.as_p }}<button class="button button-primary" type="submit">Save result <span aria-hidden="true">↗</span></button></form></section>
+        <section class="module-records"><div class="module-records-heading"><h2>Student results</h2><span class="record-count">{{ result_rows|length }} result{{ result_rows|length|pluralize }}</span></div>{% if result_rows %}<div class="module-record-grid">{% for record in result_rows %}<article class="module-record-card">{% for cell in record.cells %}<div class="record-field"><span>{{ cell.label }}</span><p>{{ cell.value }}</p></div>{% endfor %}<div class="record-actions"><a class="record-edit-link" href="{{ record.edit_url }}">Edit / publish</a><form method="post" action="{{ record.delete_url }}" data-confirm-delete>{% csrf_token %}<button class="record-delete-button" type="submit">Delete</button></form></div></article>{% endfor %}</div>{% else %}<div class="module-empty"><p>No student results have been entered yet.</p></div>{% endif %}</section>
+        {% endif %}
+
+        {% if module.slug == 'library' %}
+        <section class="module-form-card"><h2>Issue a book to a student</h2><form method="post" class="module-form">{% csrf_token %}<input type="hidden" name="action" value="issue">{{ issue_form.as_p }}<button class="button button-primary" type="submit">Issue book <span aria-hidden="true">↗</span></button></form></section>
+        <section class="module-records"><div class="module-records-heading"><h2>Library loans</h2><span class="record-count">{{ loans|length }} loan{{ loans|length|pluralize }}</span></div>{% if loans %}<div class="module-record-grid">{% for loan in loans %}<article class="module-record-card"><span class="dashboard-label">{{ loan.student.name }} · {{ loan.student.student_id }}</span><h3>{{ loan.book_title }}</h3><div class="record-field"><span>Issue Date</span><p>{{ loan.issued_date|date:'M d, Y' }}</p></div><div class="record-field"><span>Due Date</span><p>{{ loan.due_date|date:'M d, Y' }}</p></div>{% if loan.returned %}<span class="dashboard-status">Returned{% if loan.returned_date %} {{ loan.returned_date|date:'M d, Y' }}{% endif %}</span>{% else %}<form method="post" action="{% url 'admin_library_return' loan.pk %}" data-confirm-return>{% csrf_token %}<button class="record-edit-link" type="submit">Mark returned</button></form>{% endif %}</article>{% endfor %}</div>{% else %}<div class="module-empty"><span>✧</span><p>No book loans have been recorded.</p></div>{% endif %}</section>
+        {% endif %}
+
+        <section class="module-records"><div class="module-records-heading"><div><span class="section-kicker">DATABASE RECORDS</span><h2>{% if is_edit %}All records{% else %}Current records{% endif %}</h2></div><span class="record-count">{{ records|length }} record{{ records|length|pluralize }}</span></div>
+        {% if records %}<div class="module-record-grid">{% for record in records %}<article class="module-record-card">{% for cell in record.cells %}<div class="record-field"><span>{{ cell.label }}</span><p>{{ cell.value|linebreaksbr }}</p></div>{% endfor %}<div class="record-actions">{% if record.profile_url %}<a class="record-edit-link" href="{{ record.profile_url }}">View profile</a>{% endif %}{% if record.report_url %}<a class="record-edit-link" href="{{ record.report_url }}">Student report</a>{% endif %}{% if record.registrations_url %}<a class="record-edit-link" href="{{ record.registrations_url }}">Registrations</a>{% endif %}<a class="record-edit-link" href="{{ record.edit_url }}">Edit</a><form method="post" action="{{ record.delete_url }}" data-confirm-delete>{% csrf_token %}<button class="record-delete-button" type="submit">Delete</button></form></div></article>{% endfor %}</div>{% else %}<div class="module-empty"><span>✧</span><p>No records match this view.</p></div>{% endif %}</section>
+    </div>
+</main>
+<script>
+    document.querySelectorAll('[data-confirm-delete]').forEach((form) => form.addEventListener('submit', (event) => {
+        if (!window.confirm('Delete this record?')) event.preventDefault();
+    }));
+    document.querySelectorAll('[data-confirm-return]').forEach((form) => form.addEventListener('submit', (event) => {
+        if (!window.confirm('Mark this book as returned?')) event.preventDefault();
+    }));
+</script>
+</body></html>
