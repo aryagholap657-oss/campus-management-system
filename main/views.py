@@ -4,7 +4,7 @@ from decimal import Decimal
 from django import forms
 from django.contrib.auth import login as auth_login, logout as auth_logout
 from django.contrib import messages
-from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth import authenticate
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, models, transaction
 from django.db.models import Count, Q
@@ -15,7 +15,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from .forms import (
-    AdminRegistrationForm, ExamResultForm, LibraryIssueForm, StudentAdminForm,
+    ExamResultForm, LibraryIssueForm, StudentAdminForm,
     StudentProfileForm, StudentRegistrationForm,
 )
 from .modules import ADMIN_DASHBOARD_MODULES, MODULES, STUDENT_DASHBOARD_MODULES
@@ -35,7 +35,7 @@ def student_register(request):
         try:
             student = form.save()
         except IntegrityError:
-            form.add_error(None, 'A student account already uses this roll number or PRN number.')
+            form.add_error(None, 'A student with this name and roll number is already registered.')
         else:
             messages.success(request, f'Registration complete for {student.name}. You can now log in.')
             return redirect('student_login')
@@ -60,52 +60,34 @@ def _is_student(user):
 
 
 def student_login(request):
-    form = AuthenticationForm(request, data=request.POST or None)
-    form.fields['username'].label = 'Roll Number'
-    form.fields['username'].widget.attrs.update({'placeholder': 'Enter your roll number', 'autocomplete': 'username'})
-    form.fields['password'].widget.attrs.update({'placeholder': 'Enter your password', 'autocomplete': 'current-password'})
     error = ''
-    if request.method == 'POST' and form.is_valid():
-        user = form.get_user()
-        profile = _student_profile(user)
-        if profile and not user.is_staff and not user.is_superuser:
+    if request.method == 'POST':
+        name = request.POST.get('name', '').strip()
+        roll_number = request.POST.get('student_id', '').strip()
+        password = request.POST.get('password', '')
+        profile = Student.objects.select_related('user').filter(
+            name__iexact=name, student_id__iexact=roll_number, user__isnull=False,
+        ).first()
+        if profile and profile.user.check_password(password) and not profile.user.is_staff and not profile.user.is_superuser:
+            user = profile.user
             auth_login(request, user)
             return redirect('student_dashboard')
-        error = 'This account is not set up for student access.'
-    elif request.method == 'POST':
-        error = 'Check your roll number and password, then try again.'
-    return render(request, 'main/student_login.html', {'form': form, 'error': error})
+        error = 'Check your name, roll number, and password, then try again.'
+    return render(request, 'main/student_login.html', {'error': error})
 
 
 def admin_login(request):
-    is_registration = request.method == 'POST' and request.POST.get('action') == 'register_admin'
-    form = AuthenticationForm(request, data=request.POST if request.method == 'POST' and not is_registration else None)
-    form.fields['username'].label = 'Admin username'
-    form.fields['username'].widget.attrs.update({'placeholder': 'Enter your admin username', 'autocomplete': 'username'})
-    form.fields['password'].widget.attrs.update({'placeholder': 'Enter your password', 'autocomplete': 'current-password'})
     error = ''
-    registration_form = AdminRegistrationForm(request.POST if is_registration else None)
-    if is_registration:
-        if registration_form.is_valid():
-            try:
-                admin_user = registration_form.save()
-            except IntegrityError:
-                registration_form.add_error('username', 'That username is already in use. Choose another one.')
-            else:
-                messages.success(request, f'Admin account created for {admin_user.get_full_name()}. You can now log in.')
-                return redirect('admin_login')
-    elif request.method == 'POST' and form.is_valid():
-        user = form.get_user()
-        if _is_admin(user):
+    if request.method == 'POST':
+        user = authenticate(
+            request, username=request.POST.get('username', '').strip(),
+            password=request.POST.get('password', ''),
+        )
+        if user and _is_admin(user):
             auth_login(request, user)
             return redirect('admin_dashboard')
-        error = 'This account does not have admin access.'
-    elif request.method == 'POST':
         error = 'Check your username and password, then try again.'
-    return render(request, 'main/admin_login.html', {
-        'form': form, 'error': error, 'registration_form': registration_form,
-        'show_registration': is_registration,
-    })
+    return render(request, 'main/admin_login.html', {'error': error})
 
 
 def _dashboard_modules(slugs, role):
@@ -352,6 +334,8 @@ def admin_module(request, slug):
     if not _is_admin(request.user):
         return redirect('admin_login')
     module = {**_get_module(slug), 'slug': slug}
+    if slug == 'students':
+        module['admin_description'] = 'Search student profiles and manage existing records.'
     Form = _module_form(module)
     subject_module = {
         **module, 'resource': 'subjects', 'model': Subject,
@@ -391,10 +375,13 @@ def admin_module(request, slug):
                 messages.success(request, 'The book has been issued.')
                 return redirect('admin_module', slug=slug)
         form = Form()
+    elif slug == 'students':
+        form = None
+        issue_form = None
     else:
         form = Form(request.POST or None)
         issue_form = LibraryIssueForm() if slug == 'library' else None
-        if request.method == 'POST' and request.POST.get('action') != 'issue' and form.is_valid():
+        if request.method == 'POST' and slug != 'students' and request.POST.get('action') != 'issue' and form.is_valid():
             form.save()
             messages.success(request, 'The record has been saved.')
             return redirect('admin_module', slug=slug)

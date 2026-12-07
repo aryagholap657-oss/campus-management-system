@@ -13,13 +13,15 @@
             <span class="portal-icon" aria-hidden="true">◉</span>
             <span class="section-kicker">YOUR CAMPUS, YOUR COMMUNITY</span>
             <h1 class="portal-title">Student <em>Login</em></h1>
-            <p class="portal-copy">Welcome back! Sign in with the roll number and password linked to your student account.</p>
+            <p class="portal-copy">Welcome back! Sign in with the name, roll number, and password linked to your student account.</p>
             {% include 'main/partials/messages.html' %}
             {% if error %}<p class="portal-error" role="alert">{{ error }}</p>{% endif %}
             <form method="post" class="portal-form">
                 {% csrf_token %}
+                <label for="student-name">Name</label>
+                <input id="student-name" name="name" type="text" placeholder="Enter your registered name" autocomplete="name" required>
                 <label for="student-id">Roll Number</label>
-                <input id="student-id" name="username" type="text" placeholder="e.g. STU-1024" autocomplete="username" required>
+                <input id="student-id" name="student_id" type="text" placeholder="e.g. STU-1024" autocomplete="username" required>
                 <label for="student-password">Password</label>
                 <input id="student-password" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required>
                 <button class="button button-primary portal-submit" type="submit">Login <span aria-hidden="true">↗</span></button>

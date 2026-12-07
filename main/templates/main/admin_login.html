@@ -18,24 +18,12 @@
             {% if error %}<p class="portal-error" role="alert">{{ error }}</p>{% endif %}
             <form method="post" class="portal-form">
                 {% csrf_token %}
-                <label for="admin-username">Username</label>
+                <label for="admin-username">Admin Username</label>
                 <input id="admin-username" name="username" type="text" placeholder="Enter your username" autocomplete="username" required>
                 <label for="admin-password">Password</label>
                 <input id="admin-password" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required>
                 <button class="button button-primary portal-submit" type="submit">Continue to dashboard <span aria-hidden="true">↗</span></button>
             </form>
-            <details class="admin-register" {% if show_registration %}open{% endif %}>
-                <summary>Create Admin Account <span aria-hidden="true">＋</span></summary>
-                <div class="admin-register-content">
-                    <p class="portal-copy">Create an admin account with your full name and a secure password.</p>
-                    <form method="post" class="portal-form">
-                        {% csrf_token %}
-                        <input type="hidden" name="action" value="register_admin">
-                        {{ registration_form.as_p }}
-                        <button class="button button-primary portal-submit" type="submit">Create account <span aria-hidden="true">↗</span></button>
-                    </form>
-                </div>
-            </details>
             <p class="portal-switch">Logging in as a student? <a href="{% url 'student_login' %}">Student login</a></p>
         </section>
         <span class="portal-decoration portal-decoration-one" aria-hidden="true">✿</span><span class="portal-decoration portal-decoration-two" aria-hidden="true">✧</span>

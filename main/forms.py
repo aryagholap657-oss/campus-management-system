@@ -3,125 +3,43 @@ from django.contrib.auth import get_user_model, password_validation
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import F
+from django.utils.crypto import get_random_string
 
 from .models import ExamResult, LibraryBook, LibraryRecord, Student
-
-
-class AdminRegistrationForm(forms.Form):
-    full_name = forms.CharField(
-        label='Admin Full Name', max_length=150,
-        widget=forms.TextInput(attrs={'autocomplete': 'name'}),
-    )
-    username = forms.CharField(
-        max_length=150, widget=forms.TextInput(attrs={'autocomplete': 'username'}),
-    )
-    email = forms.EmailField(widget=forms.EmailInput(attrs={'autocomplete': 'email'}))
-    password = forms.CharField(
-        widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}),
-    )
-    confirm_password = forms.CharField(
-        label='Confirm Password', widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}),
-    )
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        User = get_user_model()
-        username_field = User._meta.get_field(User.USERNAME_FIELD)
-        self.fields['username'].validators.extend(username_field.validators)
-
-    def clean_full_name(self):
-        return self.cleaned_data['full_name'].strip()
-
-    def clean_username(self):
-        username = self.cleaned_data['username'].strip()
-        User = get_user_model()
-        if User._default_manager.filter(username__iexact=username).exists():
-            raise ValidationError('That username is already in use. Choose another one.')
-        return username
-
-    def clean(self):
-        cleaned = super().clean()
-        password = cleaned.get('password')
-        confirmation = cleaned.get('confirm_password')
-        if password and confirmation and password != confirmation:
-            self.add_error('confirm_password', 'The passwords do not match.')
-        if password:
-            User = get_user_model()
-            candidate = User(
-                username=cleaned.get('username', ''),
-                first_name=cleaned.get('full_name', ''),
-                email=cleaned.get('email', ''),
-            )
-            try:
-                password_validation.validate_password(password, user=candidate)
-            except ValidationError as error:
-                self.add_error('password', error)
-        return cleaned
-
-    @transaction.atomic
-    def save(self):
-        User = get_user_model()
-        user = User(
-            username=self.cleaned_data['username'],
-            first_name=self.cleaned_data['full_name'],
-            email=self.cleaned_data['email'],
-            is_staff=True,
-        )
-        user.set_password(self.cleaned_data['password'])
-        user.save()
-        return user
 
 
 class StudentRegistrationForm(forms.ModelForm):
     password = forms.CharField(
         label='Password', widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}),
     )
-    confirm_password = forms.CharField(
-        label='Confirm Password', widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}),
-    )
 
     class Meta:
         model = Student
-        fields = ['name', 'student_id', 'prn_number', 'email', 'course', 'academic_year', 'division']
+        fields = ['name', 'student_id']
         labels = {
-            'name': 'Full Name', 'student_id': 'Roll Number', 'course': 'Department',
+            'name': 'Name', 'student_id': 'Roll Number',
         }
-        widgets = {'email': forms.EmailInput(attrs={'autocomplete': 'email'})}
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        for field_name in ('prn_number', 'email', 'course', 'academic_year', 'division'):
-            self.fields[field_name].required = True
 
     def clean_name(self):
         return self.cleaned_data['name'].strip()
 
     def clean_student_id(self):
-        student_id = self.cleaned_data['student_id'].strip()
-        if Student.objects.filter(student_id__iexact=student_id).exists():
-            raise ValidationError('A student is already registered with this roll number.')
-        if get_user_model().objects.filter(username__iexact=student_id).exists():
-            raise ValidationError('An account already uses this roll number.')
-        return student_id
-
-    def clean_prn_number(self):
-        prn_number = self.cleaned_data['prn_number'].strip()
-        if Student.objects.filter(prn_number__iexact=prn_number).exists():
-            raise ValidationError('A student is already registered with this PRN number.')
-        return prn_number
+        return self.cleaned_data['student_id'].strip()
 
     def clean(self):
         cleaned = super().clean()
+        name = cleaned.get('name')
+        student_id = cleaned.get('student_id')
+        if name and student_id and Student.objects.filter(
+            name__iexact=name, student_id__iexact=student_id,
+        ).exists():
+            raise ValidationError('A student with this name and roll number is already registered.')
         password = cleaned.get('password')
-        confirmation = cleaned.get('confirm_password')
-        if password and confirmation and password != confirmation:
-            self.add_error('confirm_password', 'The passwords do not match.')
         if password:
             User = get_user_model()
             user = User(
-                username=cleaned.get('student_id', ''),
+                username='student-validation',
                 first_name=cleaned.get('name', ''),
-                email=cleaned.get('email', ''),
             )
             try:
                 password_validation.validate_password(password, user=user)
@@ -136,8 +54,7 @@ class StudentRegistrationForm(forms.ModelForm):
             return student
         User = get_user_model()
         user = User(
-            username=student.student_id,
-            email=student.email,
+            username=f'student-{get_random_string(32)}',
             first_name=student.name,
         )
         user.set_password(self.cleaned_data['password'])
@@ -149,58 +66,25 @@ class StudentRegistrationForm(forms.ModelForm):
 
 
 class StudentAdminForm(forms.ModelForm):
-    password = forms.CharField(
-        label='Account Password',
-        required=False,
-        widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}),
-        help_text='Required when creating a student account. Leave blank to keep the current password.',
-    )
-
     class Meta:
         model = Student
         fields = ['name', 'student_id', 'prn_number', 'email', 'mobile', 'course', 'academic_year', 'division']
         labels = {'student_id': 'Roll Number', 'course': 'Department'}
 
-    def clean_password(self):
-        password = self.cleaned_data.get('password')
-        if (not self.instance.pk or not self.instance.user_id) and not password:
-            raise ValidationError('Enter a password to create the student login account.')
-        if password:
-            user = self.instance.user if self.instance.user_id else get_user_model()(
-                username=self.cleaned_data.get('student_id', '')
-            )
-            try:
-                password_validation.validate_password(password, user=user)
-            except ValidationError as error:
-                raise error
-        return password
-
     def clean_student_id(self):
-        student_id = self.cleaned_data['student_id']
-        User = get_user_model()
-        users = User.objects.filter(username=student_id)
-        if self.instance.user_id:
-            users = users.exclude(pk=self.instance.user_id)
-        if users.exists():
-            raise ValidationError('A login account already uses this roll number.')
-        return student_id
+        return self.cleaned_data['student_id'].strip()
 
     @transaction.atomic
     def save(self, commit=True):
         student = super().save(commit=False)
         if not commit:
             return student
-        User = get_user_model()
-        user = student.user if student.user_id else User(username=student.student_id)
-        user.username = student.student_id
-        user.email = student.email
-        user.first_name = student.name
-        if self.cleaned_data.get('password'):
-            user.set_password(self.cleaned_data['password'])
-        user.save()
-        student.user = user
         student.save()
         self.save_m2m()
+        if student.user_id:
+            student.user.email = student.email
+            student.user.first_name = student.name
+            student.user.save(update_fields=['email', 'first_name'])
         return student
 
 

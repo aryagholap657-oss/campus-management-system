@@ -3,6 +3,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
+from django.db.models.functions import Lower
 from django.utils import timezone
 
 
@@ -15,7 +16,7 @@ class Student(models.Model):
         related_name='student_profile',
     )
     name = models.CharField(max_length=120, verbose_name='Full Name')
-    student_id = models.CharField(max_length=30, unique=True, verbose_name='Roll Number')
+    student_id = models.CharField(max_length=30, verbose_name='Roll Number')
     prn_number = models.CharField(max_length=40, unique=True, null=True, blank=True, verbose_name='PRN Number')
     email = models.EmailField(blank=True)
     mobile = models.CharField(max_length=20, blank=True, verbose_name='Mobile Number')
@@ -27,6 +28,11 @@ class Student(models.Model):
         ordering = ['name']
         verbose_name = 'student'
         verbose_name_plural = 'students'
+        constraints = [
+            models.UniqueConstraint(
+                Lower('name'), Lower('student_id'), name='unique_student_name_roll',
+            ),
+        ]
 
     def __str__(self):
         return f'{self.name} ({self.student_id})'

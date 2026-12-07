@@ -4,7 +4,7 @@ A responsive campus portal built with Django templates, HTML, CSS, and a small a
 
 ## Project Overview
 
-Students can register, sign in with their roll number, review their campus information, and use the student dashboard. Admins sign in separately and use the admin dashboard to manage campus records. Authentication and sessions use Django's built-in authentication system.
+Students can register with their name, roll number, and password, then sign in with all three. A name and roll number pair must be unique; the same roll number can be used with a different name. Admins sign in separately with an authorized staff username and password. Authentication and sessions use Django's built-in authentication system.
 
 The project currently uses **SQLite only**. Django stores local data in `db.sqlite3` in the project directory. MySQL is not configured or required.
 
@@ -12,7 +12,7 @@ The project currently uses **SQLite only**. Django stores local data in `db.sqli
 
 Both dashboards contain the same six main modules, with role-appropriate access:
 
-1. **Student Details** — Students view and update their own profile. Admins create student accounts and manage profiles.
+1. **Student Details** — Students view and update their own profile. Admins search and manage existing profiles.
 2. **Attendance** — Students review subject-wise attendance. Admins manage subjects and attendance records.
 3. **Campus Events** — Students browse events and register. Admins manage events and registrations.
 4. **Exam & Results** — Students view published exam schedules and results. Admins manage schedules, enter marks, and publish results.
@@ -71,9 +71,9 @@ Open the home page at <http://127.0.0.1:8000/arya/>.
 
 ### Account Pages
 
-- Student registration: <http://127.0.0.1:8000/student/register/>
-- Student login: <http://127.0.0.1:8000/student/login/> — sign in with the registered roll number and password.
-- Admin login and account creation: <http://127.0.0.1:8000/campus-admin/login/> — use **Create Admin Account** on the page to register an admin, then sign in with that username and password.
+- Student registration: <http://127.0.0.1:8000/student/register/> — students register with their name, roll number, and password.
+- Student login: <http://127.0.0.1:8000/student/login/> — sign in with the registered name, roll number, and password.
+- Admin login: <http://127.0.0.1:8000/campus-admin/login/> — admin registration is disabled. A developer or system administrator creates authorized accounts securely from the project environment with `python manage.py createsuperuser` (or by creating a staff user through Django's trusted management tools). Never add credentials to source code.
 
 Passwords are stored using Django's password hashing. Student and admin sign-in routes are separate, and dashboards check the user's role.
 
