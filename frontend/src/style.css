@@ -88,7 +88,7 @@ button { font: inherit; cursor: pointer; }
 .landing-menu-toggle { display:none; }
 .landing-hero { position:relative; display:flex; min-height:min(780px, 100svh); min-height:max(690px, 100svh); align-items:center; color:white; background:var(--lp-navy); isolation:isolate; scroll-margin-top:0; }
 .landing-hero-image,.landing-hero-overlay { position:absolute; z-index:-1; inset:0; }
-.landing-hero-image { background-image:url('/static/main/images/campus-hero.jpg'); background-size:cover; background-position:center 53%; transform:scale(1.015); animation:landing-image-in 1.3s ease both; }
+.landing-hero-image { background-image:var(--landing-campus-image); background-size:cover; background-position:center 53%; transform:scale(1.015); animation:landing-image-in 1.3s ease both; }
 .landing-hero-overlay { background:linear-gradient(90deg,rgba(4,20,38,.94) 0%,rgba(5,24,44,.83) 35%,rgba(5,24,44,.39) 72%,rgba(5,24,44,.2) 100%),linear-gradient(0deg,rgba(5,21,39,.7),transparent 46%); }
 .landing-hero-content { width:min(1160px, calc(100% - 56px)); margin:60px auto 0; padding:64px 0 84px; animation:landing-rise .7s .08s both; }
 .landing-eyebrow,.landing-kicker { display:inline-flex; align-items:center; gap:11px; color:var(--lp-teal); font-size:10px; font-weight:800; letter-spacing:.19em; }
@@ -117,7 +117,7 @@ button { font: inherit; cursor: pointer; }
 .landing-about { background:#fff; }
 .about-layout { display:grid; grid-template-columns:1fr .9fr; align-items:center; gap:clamp(56px,9vw,130px); }
 .about-photo-wrap { position:relative; min-height:455px; }
-.about-photo { position:absolute; inset:0 34px 30px 0; border-radius:4px; background-image:linear-gradient(0deg,rgba(5,23,41,.08),transparent 54%),url('/static/main/images/campus-hero.jpg'); background-size:cover; background-position:center; box-shadow:0 24px 55px rgba(12,34,54,.16); }
+.about-photo { position:absolute; inset:0 34px 30px 0; border-radius:4px; background-image:linear-gradient(0deg,rgba(5,23,41,.08),transparent 54%),var(--landing-campus-image); background-size:cover; background-position:center; box-shadow:0 24px 55px rgba(12,34,54,.16); }
 .about-photo-ring { position:absolute; z-index:0; top:26px; right:6px; width:125px; height:125px; border:1px solid rgba(18,183,170,.8); border-radius:50%; }
 .about-photo-tag { position:absolute; z-index:1; right:0; bottom:0; display:flex; align-items:center; gap:15px; min-width:240px; padding:17px 21px; color:white; background:var(--lp-navy); box-shadow:0 13px 30px rgba(7,27,50,.18); }
 .about-photo-tag > span { color:var(--lp-teal); font-size:22px; }

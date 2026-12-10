@@ -98,7 +98,7 @@ function Landing({ go }) {
   const nav = [['Home','home'],['About','about'],['Features','features'],['Events','events'],['Contact','contact']];
   const closeMenu = () => setMenuOpen(false);
   const scrollLink = (id) => `#${id}`;
-  return <div className="landing-page">
+  return <div className="landing-page" style={{'--landing-campus-image': `url("${import.meta.env.BASE_URL}main/images/campus-hero.jpg")` }}>
     <header className="landing-header">
       <nav className="landing-nav" aria-label="Main navigation">
         <a className="landing-brand" href="#home" onClick={closeMenu}><span className="landing-brand-mark">C</span><span>OUR CAMPUS<small>LEARN · GROW · BELONG</small></span></a>

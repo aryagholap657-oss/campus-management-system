@@ -8,3 +8,4 @@ db.sqlite3
 db_backup.sqlite3
 data.json
 frontend/node_modules/
+frontend/dist/
