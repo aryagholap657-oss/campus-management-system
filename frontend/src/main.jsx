@@ -87,16 +87,62 @@ function App() {
 }
 
 function Landing({ go }) {
-  return <>
-    <header className="site-header"><nav className="nav container"><a className="brand" href="#"><span className="brand-mark">✿</span> our campus</a><div className="nav-links"><a className="active" href="#home">Home</a><a href="#about">About</a><a href="#contact">Contact</a></div><button className="nav-hello" onClick={() => go('student/register')}>Join campus <span>↗</span></button></nav></header>
-    <main><section className="hero container" id="home"><div className="hero-copy"><span className="eyebrow"><span className="sparkle">✦</span> YOUR CAMPUS, YOUR COMMUNITY</span><h1>Welcome to<br/>Our <span>Campus</span><span className="title-flower">✿</span></h1><p className="hero-description">A little place for everything campus life. Find your people, stay in the loop, and make every college day count.</p><div className="hero-actions"><button className="button button-primary" onClick={() => go('student/login')}>Student Login <span>↗</span></button><button className="button button-light" onClick={() => go('admin/login')}>♙ Admin Login</button></div><div className="hero-note"><span className="note-icon">♡</span><span>Good things happen when we grow together.</span></div></div><CampusIllustration /></section>
-      <section className="campus-tools container"><div className="campus-tools-heading"><div><span className="section-kicker">A LITTLE HELP WITH CAMPUS LIFE</span><h2>Explore your campus</h2></div><span className="campus-tools-doodle">✳</span></div><div className="campus-tools-grid">{[['01 · PEOPLE','Student Management','Keep student details organized and easy to find.'],['02 · ROUTINE','Attendance','Stay up to date with your classes and attendance.'],['03 · DISCOVER','Library','Find a quiet spot, a good read, or a new idea.'],['04 · GOOD TIMES','College Events','See the celebrations and campus moments coming up.'],['05 · NEXT STEPS','Exam & Results','Keep schedules and results close at hand.'],['06 · WE’RE LISTENING','Notices','Read the latest campus updates and notices.']].map(([n,t,d],i)=><article className="campus-tool-card" key={t}><span className="campus-tool-label">{n}</span><strong>{t}</strong><span className="campus-tool-description">{d}</span><span className="campus-tool-arrow">{symbols[['students','attendance','library','events','exams','notices'][i]]}</span></article>)}</div></section>
-      <section className="intro-section" id="about"><div className="container intro-inner"><span className="section-kicker">A CAMPUS THAT CARES</span><h2>Everything you need,<br/><em>all in one place.</em></h2><p>From keeping track of your day to finding your next favorite campus event, we make college life feel a little more connected.</p></div></section>
-      <section className="contact-band" id="contact"><div className="container contact-inner"><div><span className="section-kicker">WE’RE RIGHT HERE</span><h2>Have a question?<br/><em>We’d love to hear.</em></h2></div><a className="button button-primary" href="mailto:hello@ourcampus.edu">Get in touch ↗</a><span className="contact-flower">✿</span></div></section></main><footer className="site-footer"><div className="container footer-inner"><a className="brand footer-brand" href="#"><span className="brand-mark">✿</span> our campus</a><button className="back-top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Back to top ↑</button></div></footer>
-  </>;
-}
+  const [menuOpen, setMenuOpen] = useState(false);
+  const features = [
+    {number:'01', icon:'♙', title:'Student Management', text:'Keep student profiles and academic details organized in one clear place.'},
+    {number:'02', icon:'✓', title:'Attendance', text:'Follow attendance records and subject-wise progress throughout the term.'},
+    {number:'03', icon:'✳', title:'Campus Events', text:'Discover campus activities and register for events that bring people together.'},
+    {number:'04', icon:'▦', title:'Exam & Results', text:'Stay informed with published exam schedules and results in one portal.'},
+    {number:'05', icon:'▤', title:'Library Management', text:'Browse the collection and keep track of book availability and loan details.'},
+  ];
+  const nav = [['Home','home'],['About','about'],['Features','features'],['Events','events'],['Contact','contact']];
+  const closeMenu = () => setMenuOpen(false);
+  const scrollLink = (id) => `#${id}`;
+  return <div className="landing-page">
+    <header className="landing-header">
+      <nav className="landing-nav" aria-label="Main navigation">
+        <a className="landing-brand" href="#home" onClick={closeMenu}><span className="landing-brand-mark">C</span><span>OUR CAMPUS<small>LEARN · GROW · BELONG</small></span></a>
+        <button className="landing-menu-toggle" type="button" aria-expanded={menuOpen} aria-label={menuOpen?'Close navigation menu':'Open navigation menu'} onClick={()=>setMenuOpen(!menuOpen)}><span/><span/><span/></button>
+        <div className={`landing-nav-links ${menuOpen?'is-open':''}`}>{nav.map(([label,id])=><a key={id} className={id==='home'?'is-active':''} href={scrollLink(id)} onClick={closeMenu}>{label}</a>)}<button className="landing-nav-login" onClick={()=>{closeMenu();go('student/login');}}>Portal sign in <span>↗</span></button></div>
+      </nav>
+    </header>
 
-function CampusIllustration() { return <div className="hero-art" aria-label="Illustration of a welcoming campus"><div className="art-blob"/><span className="art-sparkle sparkle-one">✦</span><span className="art-sparkle sparkle-two">✧</span><span className="art-flower flower-one">✿</span><span className="art-flower flower-two">✿</span><div className="sun"/><div className="campus-building"><div className="roof"/><div className="building-body"><div className="building-top">CAMPUS</div><div className="building-columns"><i/><i/><i/><i/><i/></div><div className="building-door"/></div><div className="building-base"/></div><div className="ground"/><div className="plant plant-left"><i/><i/><i/><b/></div><div className="plant plant-right"><i/><i/><i/><b/></div><div className="art-caption"><span className="caption-heart">♡</span><span>made for your next chapter</span></div></div>; }
+    <main>
+      <section className="landing-hero" id="home">
+        <div className="landing-hero-image" aria-hidden="true" />
+        <div className="landing-hero-overlay" aria-hidden="true" />
+        <div className="landing-hero-content">
+          <span className="landing-eyebrow"><i/> YOUR CAMPUS, CONNECTED</span>
+          <h1>Where your<br/>next chapter <em>begins.</em></h1>
+          <p>A welcoming home for campus life. Find the information, opportunities, and people that help you make every day count.</p>
+          <div className="landing-hero-actions"><button className="landing-button landing-button-teal" onClick={()=>go('student/login')}>Student Login <span>↗</span></button><button className="landing-button landing-button-glass" onClick={()=>go('admin/login')}><span className="login-shield">◆</span> Admin Login</button></div>
+          <div className="landing-hero-note"><span className="hero-note-line"/><span>A campus community built to move forward, together.</span></div>
+        </div>
+        <div className="landing-hero-caption"><span className="caption-dot"/> A place to learn, connect and belong</div>
+        <a href="#about" className="landing-scroll-cue" aria-label="Scroll to About Our Campus"><span>SCROLL TO EXPLORE</span><i/></a>
+      </section>
+
+      <section className="landing-about landing-section" id="about"><div className="landing-container about-layout">
+        <div className="about-photo-wrap"><div className="about-photo" role="img" aria-label="Sunny university campus courtyard"/><div className="about-photo-tag"><span>✦</span><div><strong>Made for campus life</strong><small>One connected community</small></div></div><span className="about-photo-ring"/></div>
+        <div className="about-copy"><span className="landing-kicker">ABOUT OUR CAMPUS</span><h2>A brighter way to<br/>experience <em>college.</em></h2><p>Campus life is full of possibility. Our Campus brings essential student services into one thoughtfully connected space, so students can stay informed and campus teams can keep everything moving smoothly.</p><p>From student details and attendance to events, exams, and the library, find your campus essentials without losing sight of what matters most.</p><a className="landing-text-link" href="#features">Explore campus features <span>↗</span></a></div>
+      </div></section>
+
+      <section className="landing-features landing-section" id="features"><div className="landing-container"><div className="landing-section-heading"><div><span className="landing-kicker">CAMPUS, MADE SIMPLE</span><h2>Everything in its<br/><em>right place.</em></h2></div><p>Five essential tools. One welcoming portal. Designed to make the everyday parts of campus life feel easier.</p></div>
+        <div className="landing-feature-grid">{features.map((feature)=><article className="landing-feature-card" key={feature.number}><div className="feature-card-top"><span className="feature-icon">{feature.icon}</span><span className="feature-number">{feature.number}</span></div><h3>{feature.title}</h3><p>{feature.text}</p><span className="feature-card-rule"/></article>)}</div>
+      </div></section>
+
+      <section className="landing-events landing-section" id="events"><div className="landing-container"><div className="events-panel"><div className="events-panel-copy"><span className="landing-kicker">WHAT’S HAPPENING</span><h2>Make room for<br/><em>what’s next.</em></h2><p>From campus gatherings to academic milestones, keep the moments that matter close by. Sign in to see the latest published events and schedules for your campus.</p><button className="landing-button landing-button-navy" onClick={()=>go('student/login')}>Explore campus events <span>↗</span></button></div><div className="events-list"><div className="events-list-heading"><span>IN YOUR CAMPUS PORTAL</span><span className="events-live"><i/> LIVE UPDATES</span></div>{[['✳','Campus events','Find activities and register from your student portal.'],['▦','Exam calendar','Check published dates, times, and venues.'],['≡','Campus notices','Catch important updates from your campus team.']].map(([icon,title,copy],i)=><div className="event-preview" key={title}><span className="event-preview-icon">{icon}</span><div><strong>{title}</strong><p>{copy}</p></div><span className="event-preview-index">0{i+1}</span></div>)}</div></div></div></section>
+
+      <section className="landing-stats"><div className="landing-container stats-inner"><div className="stats-intro"><span className="landing-kicker">ONE CAMPUS, MORE POSSIBILITIES</span><h2>Connected for<br/><em>every day.</em></h2></div><div className="stat-item"><strong>06</strong><span>connected campus<br/>modules</span></div><div className="stat-item"><strong>02</strong><span>dedicated student<br/>and admin portals</span></div><div className="stat-item"><strong>01</strong><span>shared campus<br/>community</span></div></div></section>
+
+      <section className="landing-perspectives landing-section"><div className="landing-container"><div className="landing-section-heading"><div><span className="landing-kicker">BUILT AROUND YOUR CAMPUS</span><h2>One portal.<br/><em>Many perspectives.</em></h2></div><p>Different roles, shared purpose. Campus services stay organized while each person gets a view shaped around what they need.</p></div><div className="perspective-grid"><article className="perspective-card perspective-student"><span className="perspective-quote">“</span><p>Keep your profile, attendance, events, results, library loans, and campus notices close at hand.</p><div className="perspective-person"><span className="perspective-avatar">S</span><div><strong>Student space</strong><small>Services for the student journey</small></div></div></article><article className="perspective-card perspective-faculty"><span className="perspective-quote">“</span><p>Manage campus records from a dedicated workspace with tools grouped by the work you do.</p><div className="perspective-person"><span className="perspective-avatar">A</span><div><strong>Campus team space</strong><small>Management tools for authorized admins</small></div></div></article></div></div></section>
+
+      <section className="landing-contact" id="contact"><div className="landing-container contact-layout"><div><span className="landing-kicker">WE’RE HERE TO HELP</span><h2>Your next step<br/>starts <em>here.</em></h2><p>Sign in to explore your campus portal, or get in touch with your campus team for help getting started.</p></div><div className="contact-actions"><button className="landing-button landing-button-teal" onClick={()=>go('student/login')}>Student Login <span>↗</span></button><button className="landing-button landing-button-outline" onClick={()=>go('admin/login')}>Admin Login <span>↗</span></button><a href="mailto:hello@ourcampus.edu" className="contact-email"><span>✉</span> hello@ourcampus.edu</a></div><span className="contact-orbit" aria-hidden="true">✳</span></div></section>
+    </main>
+
+    <footer className="landing-footer"><div className="landing-container"><div className="footer-main"><a className="landing-brand footer-logo" href="#home"><span className="landing-brand-mark">C</span><span>OUR CAMPUS<small>LEARN · GROW · BELONG</small></span></a><p>One campus community.<br/>Everything you need to move forward.</p><div className="footer-links"><a href="#about">About</a><a href="#features">Features</a><a href="#events">Events</a><a href="#contact">Contact</a></div><div className="footer-portals"><button onClick={()=>go('student/login')}>Student Login ↗</button><button onClick={()=>go('admin/login')}>Admin Login ↗</button></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Our Campus. Made for campus life.</span><a href="https://unsplash.com/photos/NlFyPKxXORo" target="_blank" rel="noreferrer">Campus photo via Unsplash</a><button onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}>Back to top ↑</button></div></div></footer>
+  </div>;
+}
 
 function AuthPage({ type, go, onSubmit, busy, notice }) {
   const isAdmin = type === 'admin/login'; const register = type === 'student/register';
