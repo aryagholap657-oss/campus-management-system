@@ -1,0 +1,13 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#F4F7FA"><meta name="csrf-token" content="{{ csrf_token }}">
+    <meta name="description" content="Your campus, your community.">
+    <title>Our Campus | Campus Management</title>
+    <link rel="stylesheet" href="{% static 'main/style.css' %}?v=20261206">
+    <link rel="stylesheet" href="{% static 'main/react/app.css' %}">
+</head>
+<body><div id="root"></div><script type="module" src="{% static 'main/react/app.js' %}"></script></body>
+</html>

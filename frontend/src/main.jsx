@@ -1,0 +1,206 @@
+import React, { useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import './style.css';
+
+const api = async (url, options = {}) => {
+  const method = options.method || 'GET';
+  const headers = { ...(options.headers || {}) };
+  if (!['GET', 'HEAD'].includes(method)) {
+    headers['Content-Type'] = 'application/json';
+    headers['X-CSRFToken'] = document.cookie.split('; ').find((item) => item.startsWith('csrftoken='))?.split('=').slice(1).join('=') || document.querySelector('meta[name="csrf-token"]')?.content || '';
+  }
+  const response = await fetch(url, { ...options, method, headers, credentials: 'same-origin' });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body.error || 'Something went wrong. Please try again.');
+  return body;
+};
+
+const moduleUrl = (role, slug) => `/api/${role}/modules/${slug}/`;
+const symbols = { students: '◉', attendance: '✓', events: '◷', exams: '▦', library: '▤', notices: '≡' };
+
+function App() {
+  const pathScreen = () => {
+    const path = location.pathname.replace(/^\/+|\/+$/g, '');
+    if (path === 'student/login') return 'student/login';
+    if (path === 'student/register') return 'student/register';
+    if (path === 'student/dashboard') return 'student/dashboard';
+    if (path.startsWith('student/modules/')) return `student/module/${path.split('/')[2]}`;
+    if (path === 'campus-admin/login') return 'admin/login';
+    if (path === 'campus-admin/dashboard') return 'admin/dashboard';
+    if (path.startsWith('campus-admin/modules/')) return `admin/module/${path.split('/')[2]}`;
+    return 'home';
+  };
+  const [screen, setScreen] = useState(location.hash.startsWith('#/') ? location.hash.slice(2) : pathScreen());
+  const [session, setSession] = useState(null);
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const go = (next) => {
+    const value = next.replace(/^#?\/?/, '');
+    setScreen(value || 'home');
+    location.hash = value === 'home' ? '' : `/${value}`;
+    window.scrollTo(0, 0);
+    setNotice('');
+  };
+
+  const refreshSession = async () => {
+    const data = await api('/api/session/');
+    setSession(data.authenticated ? data : null);
+    return data;
+  };
+  useEffect(() => {
+    refreshSession().catch(() => setSession(null));
+    const change = () => setScreen(location.hash.startsWith('#/') ? location.hash.slice(2) : pathScreen());
+    addEventListener('hashchange', change);
+    return () => removeEventListener('hashchange', change);
+  }, []);
+
+  const submitAuth = async (event, action) => {
+    event.preventDefault(); setBusy(true); setNotice('');
+    const values = Object.fromEntries(new FormData(event.currentTarget));
+    try {
+      await api(`/api/auth/${action}/`, { method: 'POST', body: JSON.stringify(values) });
+      if (action === 'register') { go('student/login'); setNotice('Your account is ready. Sign in with your name, roll number, and password.'); }
+      else { const data = await refreshSession(); go(`${data.role}/dashboard`); }
+    } catch (error) { setNotice(error.message); }
+    finally { setBusy(false); }
+  };
+
+  const logout = async () => {
+    setBusy(true);
+    try { await api('/api/auth/logout/', { method: 'POST', body: '{}' }); setSession(null); go('home'); }
+    catch (error) { setNotice(error.message); }
+    finally { setBusy(false); }
+  };
+
+  const parts = screen.split('/');
+  const role = parts[0];
+  if (screen === 'home') return <Landing go={go} />;
+  if (screen === 'student/login' || screen === 'admin/login' || screen === 'student/register') {
+    return <AuthPage type={screen} go={go} onSubmit={submitAuth} busy={busy} notice={notice} />;
+  }
+  if (!session) return <AuthPage type={role === 'admin' ? 'admin/login' : 'student/login'} go={go} onSubmit={submitAuth} busy={busy} notice={notice} />;
+  if (role !== session.role) return <Dashboard session={session} go={go} logout={logout} />;
+  if (parts[1] === 'dashboard') return <Dashboard session={session} go={go} logout={logout} />;
+  if (parts[1] === 'module' && parts[2]) return <ModulePage key={`${role}-${parts[2]}`} role={role} slug={parts[2]} session={session} go={go} logout={logout} setNotice={setNotice} notice={notice} />;
+  return <Dashboard session={session} go={go} logout={logout} />;
+}
+
+function Landing({ go }) {
+  return <>
+    <header className="site-header"><nav className="nav container"><a className="brand" href="#"><span className="brand-mark">✿</span> our campus</a><div className="nav-links"><a className="active" href="#home">Home</a><a href="#about">About</a><a href="#contact">Contact</a></div><button className="nav-hello" onClick={() => go('student/register')}>Join campus <span>↗</span></button></nav></header>
+    <main><section className="hero container" id="home"><div className="hero-copy"><span className="eyebrow"><span className="sparkle">✦</span> YOUR CAMPUS, YOUR COMMUNITY</span><h1>Welcome to<br/>Our <span>Campus</span><span className="title-flower">✿</span></h1><p className="hero-description">A little place for everything campus life. Find your people, stay in the loop, and make every college day count.</p><div className="hero-actions"><button className="button button-primary" onClick={() => go('student/login')}>Student Login <span>↗</span></button><button className="button button-light" onClick={() => go('admin/login')}>♙ Admin Login</button></div><div className="hero-note"><span className="note-icon">♡</span><span>Good things happen when we grow together.</span></div></div><CampusIllustration /></section>
+      <section className="campus-tools container"><div className="campus-tools-heading"><div><span className="section-kicker">A LITTLE HELP WITH CAMPUS LIFE</span><h2>Explore your campus</h2></div><span className="campus-tools-doodle">✳</span></div><div className="campus-tools-grid">{[['01 · PEOPLE','Student Management','Keep student details organized and easy to find.'],['02 · ROUTINE','Attendance','Stay up to date with your classes and attendance.'],['03 · DISCOVER','Library','Find a quiet spot, a good read, or a new idea.'],['04 · GOOD TIMES','College Events','See the celebrations and campus moments coming up.'],['05 · NEXT STEPS','Exam & Results','Keep schedules and results close at hand.'],['06 · WE’RE LISTENING','Notices','Read the latest campus updates and notices.']].map(([n,t,d],i)=><article className="campus-tool-card" key={t}><span className="campus-tool-label">{n}</span><strong>{t}</strong><span className="campus-tool-description">{d}</span><span className="campus-tool-arrow">{symbols[['students','attendance','library','events','exams','notices'][i]]}</span></article>)}</div></section>
+      <section className="intro-section" id="about"><div className="container intro-inner"><span className="section-kicker">A CAMPUS THAT CARES</span><h2>Everything you need,<br/><em>all in one place.</em></h2><p>From keeping track of your day to finding your next favorite campus event, we make college life feel a little more connected.</p></div></section>
+      <section className="contact-band" id="contact"><div className="container contact-inner"><div><span className="section-kicker">WE’RE RIGHT HERE</span><h2>Have a question?<br/><em>We’d love to hear.</em></h2></div><a className="button button-primary" href="mailto:hello@ourcampus.edu">Get in touch ↗</a><span className="contact-flower">✿</span></div></section></main><footer className="site-footer"><div className="container footer-inner"><a className="brand footer-brand" href="#"><span className="brand-mark">✿</span> our campus</a><button className="back-top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Back to top ↑</button></div></footer>
+  </>;
+}
+
+function CampusIllustration() { return <div className="hero-art" aria-label="Illustration of a welcoming campus"><div className="art-blob"/><span className="art-sparkle sparkle-one">✦</span><span className="art-sparkle sparkle-two">✧</span><span className="art-flower flower-one">✿</span><span className="art-flower flower-two">✿</span><div className="sun"/><div className="campus-building"><div className="roof"/><div className="building-body"><div className="building-top">CAMPUS</div><div className="building-columns"><i/><i/><i/><i/><i/></div><div className="building-door"/></div><div className="building-base"/></div><div className="ground"/><div className="plant plant-left"><i/><i/><i/><b/></div><div className="plant plant-right"><i/><i/><i/><b/></div><div className="art-caption"><span className="caption-heart">♡</span><span>made for your next chapter</span></div></div>; }
+
+function AuthPage({ type, go, onSubmit, busy, notice }) {
+  const isAdmin = type === 'admin/login'; const register = type === 'student/register';
+  const switchText = isAdmin
+    ? <>Logging in as a student? <a href="#/student/login" onClick={(e)=>{e.preventDefault();go('student/login');}}>Student login</a></>
+    : register
+      ? <>Already registered? <a href="#/student/login" onClick={(e)=>{e.preventDefault();go('student/login');}}>Log in</a></>
+      : <>New here? <a href="#/student/register" onClick={(e)=>{e.preventDefault();go('student/register');}}>Register as a student</a> · Admin? <a href="#/admin/login" onClick={(e)=>{e.preventDefault();go('admin/login');}}>Log in here</a></>;
+  return <div className="portal-page"><header className="portal-header"><a className="brand" href="#" onClick={(e) => { e.preventDefault(); go('home'); }}><span className="brand-mark">✿</span> our campus</a><button className="portal-home-link" onClick={() => go('home')}>← Back to home</button></header><main className={`portal-main ${register ? 'registration-main' : ''}`}><section className={`portal-card ${register ? 'registration-card' : ''}`}><span className="portal-icon">{isAdmin ? '▣' : register ? '＋' : '◉'}</span><span className="section-kicker">{isAdmin ? 'CAMPUS TEAM ACCESS' : register ? 'JOIN YOUR CAMPUS COMMUNITY' : 'YOUR CAMPUS, YOUR COMMUNITY'}</span><h1 className="portal-title">{isAdmin ? <>Admin <em>Login</em></> : register ? <>Student <em>Registration</em></> : <>Student <em>Login</em></>}</h1><p className="portal-copy">{isAdmin ? 'Sign in with your authorized staff account.' : register ? 'Create your student profile with your name, roll number, and password.' : 'Sign in with the name, roll number, and password linked to your student account.'}</p>{notice && <p className="portal-error" role="alert">{notice}</p>}<form className="portal-form" onSubmit={(e) => onSubmit(e, register ? 'register' : 'login')}>
+    {register ? <><Field field={{name:'name',label:'Name',required:true}}/><Field field={{name:'student_id',label:'Roll Number',required:true}}/><Field field={{name:'password',label:'Password',required:true,type:'password'}}/></> : isAdmin ? <><Field field={{name:'username',label:'Admin Username',required:true}}/><Field field={{name:'password',label:'Password',required:true,type:'password'}}/><input type="hidden" name="role" value="admin"/></> : <><Field field={{name:'name',label:'Name',required:true}}/><Field field={{name:'student_id',label:'Roll Number',required:true}}/><Field field={{name:'password',label:'Password',required:true,type:'password'}}/><input type="hidden" name="role" value="student"/></>}
+     <button className="button button-primary portal-submit" disabled={busy} type="submit">{busy ? 'Please wait…' : register ? 'Create account' : 'Continue'} <span>↗</span></button></form><p className="portal-switch">{switchText}</p></section><span className="portal-decoration portal-decoration-one">✿</span><span className="portal-decoration portal-decoration-two">✧</span></main></div>;
+}
+
+function Dashboard({ session, go, logout }) {
+  const admin = session.role === 'admin';
+  return <PortalFrame session={session} go={go} logout={logout} admin={admin}>
+    <main className="dashboard-frame"><aside className="dashboard-sidebar"><span className="section-kicker">{admin?'ADMIN':'STUDENT'} MENU</span><nav>{session.modules.map((item)=><a href={`#/${session.role}/module/${item.slug}`} key={item.slug} onClick={(e)=>{e.preventDefault();go(`${session.role}/module/${item.slug}`);}}><span aria-hidden="true">{item.icon}</span>{item.title}</a>)}</nav></aside><div className="dashboard-main"><section className="dashboard-welcome"><span className="section-kicker">{admin?'CAMPUS TEAM SPACE':'YOUR CAMPUS SPACE'}</span><h1 className="portal-title">Welcome, <em>{session.name}!</em> <span>✿</span></h1><p>{admin?'Manage campus records from one place. Choose a module to get started.':'Your campus essentials, all in one place.'}</p></section><section className="dashboard-grid">{session.modules.map((item,index)=><a className="dashboard-tile dashboard-link-tile" key={item.slug} href={`#/${session.role}/module/${item.slug}`} onClick={(e)=>{e.preventDefault();go(`${session.role}/module/${item.slug}`);}}><span className="dashboard-tile-icon">{item.icon}</span><span className="dashboard-label">{admin?'MANAGEMENT MODULE':'CAMPUS MODULE'} {String(index+1).padStart(2,'0')}</span><h2>{item.title}</h2><p>{item.description}</p><span className="dashboard-status">Open module ↗</span></a>)}</section></div></main>
+  </PortalFrame>;
+}
+
+function PortalFrame({session,go,logout,admin,children}) { return <div className="portal-page dashboard-page"><header className="portal-header"><a className="brand" href="#/" onClick={(e)=>{e.preventDefault();go('home');}}><span className="brand-mark">✿</span> our campus</a><div className="dashboard-nav-actions"><span className="dashboard-nav-name">{session.name}</span><button className="logout-button" onClick={logout}>Log out ↗</button></div></header>{children}</div>; }
+
+function Field({field, value='', onChange, error, disabled=false}) {
+  const id = `field-${field.name}`;
+  const [showPassword, setShowPassword] = useState(false);
+  const [localValue, setLocalValue] = useState(value ?? (field.type === 'checkbox' ? false : ''));
+  const isControlled = typeof onChange === 'function';
+  const currentValue = isControlled ? (value ?? (field.type === 'checkbox' ? false : '')) : localValue;
+  const type = field.type === 'password'
+    ? (showPassword ? 'text' : 'password')
+    : field.type === 'number' ? 'number'
+      : field.type === 'date' ? 'date'
+        : field.type === 'time' ? 'time'
+          : field.type === 'datetime-local' ? 'datetime-local' : 'text';
+  const common = {
+    id, name: field.name, required: field.required, value: currentValue, disabled,
+    onChange: (e) => {
+      const nextValue = field.type === 'checkbox' ? e.target.checked : e.target.value;
+      if (!isControlled) setLocalValue(nextValue);
+      onChange?.(field.name, nextValue);
+    },
+  };
+  return <div className="react-field">
+    <label htmlFor={id}>{field.label}{field.required ? ' *' : ''}</label>
+    {field.type === 'select'
+      ? <select {...common}><option value="">Select {field.label.toLowerCase()}</option>{(field.choices || []).map((choice) => <option value={choice.value} key={choice.value}>{choice.label}</option>)}</select>
+      : field.type === 'textarea'
+        ? <textarea {...common} rows="3" />
+        : field.type === 'checkbox'
+          ? <input {...common} type="checkbox" checked={Boolean(currentValue)} value="on" />
+          : field.type === 'password'
+            ? <span className="react-password-wrap">
+                <input {...common} className="react-password-input" type={type} autoComplete="current-password" />
+                <button className="password-toggle" type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} onClick={() => setShowPassword((shown) => !shown)}>{showPassword ? 'Hide' : 'Show'}</button>
+              </span>
+            : <input {...common} type={type} step={field.type === 'number' ? 'any' : undefined} />}
+    {field.help_text && <small>{field.help_text}</small>}
+    {error && <small className="field-error">{error}</small>}
+  </div>;
+}
+
+function ModulePage({role,slug,session,go,logout,setNotice,notice}) {
+  const [data,setData] = useState(null); const [loading,setLoading] = useState(true); const [error,setError] = useState(''); const [editing,setEditing] = useState(null); const [working,setWorking] = useState(false); const [search,setSearch] = useState(''); const [registrations,setRegistrations] = useState(null); const [studentDetail,setStudentDetail] = useState(null);
+  const load = async (query='') => { setLoading(true); setError(''); try { setData(await api(moduleUrl(role,slug)+(query?`?q=${encodeURIComponent(query)}`:''))); } catch(e) {setError(e.message);} finally {setLoading(false);} };
+  useEffect(()=>{load();},[role,slug]);
+  const save = async (event, endpoint, method='POST') => { event.preventDefault(); setWorking(true); setError(''); const body=Object.fromEntries(new FormData(event.currentTarget)); for(const f of (editing?.fields||[])) if(f.type==='checkbox'&&!Object.hasOwn(body,f.name)) body[f.name]=false;
+    try { await api(endpoint,{method,body:JSON.stringify(body)});setEditing(null);setNotice('Changes saved successfully.');await load(search);}catch(e){setError(e.message);}finally{setWorking(false);} };
+  const remove = async (endpoint) => {if(!confirm('Delete this record?'))return;try{await api(endpoint,{method:'DELETE'});await load(search);}catch(e){setError(e.message);}};
+  const action = async (name, pk, body={}) => {const targetSlug=name==='student-report'?'students':slug;const targetAction=name==='student-report'?'detail':name;setWorking(true);setError('');try{let result=await api(`/api/${role}/modules/${targetSlug}/${targetAction}/${pk?`${pk}/`:''}`,{method:['registrations','detail','student-report'].includes(name)?'GET':'POST',...(['registrations','detail','student-report'].includes(name)?{}:{body:JSON.stringify(body)})});if(name==='registrations')setRegistrations(result);else if(['detail','student-report'].includes(name))setStudentDetail(result);else await load(search);}catch(e){setError(e.message);}finally{setWorking(false);}};
+  const admin=role==='admin'; const title=data?.module?.title || ({students:'Student Details',attendance:'Attendance',events:'Campus Events',exams:'Exam & Results',library:'Library',notices:'Notices'}[slug]);
+  return <PortalFrame session={session} go={go} logout={logout} admin={admin}><main className="module-main"><a className="module-back-link" href={`#/${role}/dashboard`} onClick={e=>{e.preventDefault();go(`${role}/dashboard`);}}>← Back to {admin?'admin':'student'} dashboard</a>{data&&<section className="module-heading"><span className="dashboard-tile-icon module-heading-icon">{data.module.icon}</span><div><span className="section-kicker">{admin?'CAMPUS MANAGEMENT':'YOUR CAMPUS SPACE'}</span><h1 className="portal-title">{title}</h1><p>{data.module.description}</p></div></section>}
+      {notice&&<p className="portal-success" role="status">{notice}</p>}{error&&<p className="portal-error" role="alert">{error}</p>}{loading&&<div className="module-empty">Loading campus records…</div>}
+      {data&&slug==='students'&&admin&&<form className="module-search" onSubmit={e=>{e.preventDefault();load(search);}}><label htmlFor="student-search">Search by name, roll number or PRN</label><div><input id="student-search" type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search students"/><button className="button button-light">Search</button></div></form>}
+      {data&&slug==='students'&&role==='student'&&<><article className="module-record-card"><span className="dashboard-label">REGISTERED FULL NAME</span><h2>{data.profile.values.name}</h2><p>{data.profile.values.student_id}{data.profile.values.course?` · ${data.profile.values.course}`:''}</p></article><section className="module-form-card"><div className="profile-completion-heading"><h2>Profile completion</h2><strong>{data.profile_completion}%</strong></div><div className="progress-track"><i style={{width:`${data.profile_completion}%`}}/></div><DataForm key="student-profile" fields={data.fields} initial={data.profile.values} submit="Save profile" onSubmit={e=>save(e,moduleUrl(role,slug))} working={working}/></section></>}
+      {data&&slug==='attendance'&&role==='student'&&<><section className="attendance-summary"><div><span className="dashboard-label">OVERALL ATTENDANCE</span><strong>{data.overall}%</strong></div><p>Calculated from your recorded lectures.</p></section><RecordCards rows={data.items} columns={['subject','total','present','absent','percentage']} labels={{subject:'Subject',total:'Total Lectures',present:'Present Lectures',absent:'Absent Lectures',percentage:'Attendance'}} empty="Attendance will appear after your instructors record lectures."/></>}
+      {data&&slug==='events'&&role==='student'&&<section className="module-records"><div className="module-records-heading"><h2>College events</h2><span className="record-count">{data.items.length} events</span></div>{data.items.length?<div className="module-record-grid">{data.items.map(e=><article className="module-record-card" key={e.id}><span className="event-state">{e.registration_open?'UPCOMING':'COMPLETED OR CLOSED'}</span><RecordValues values={{'Event Name':e.title,Date:e.date,Time:e.time||'To be announced',Venue:e.location,Description:e.description}}/>{e.registered?<span className="dashboard-status">You’re registered ✓</span>:e.registration_open?<button className="button button-primary" disabled={working} onClick={()=>action('register',e.id)}>Register for event</button>:<span className="dashboard-status">Registration closed</span>}</article>)}</div>:<Empty text="No published events are available right now."/>}</section>}
+      {data&&slug==='exams'&&role==='student'&&<><section className="module-records"><h2>Exam schedule</h2><RecordCards rows={data.schedules} columns={['semester','subject','date','time','venue']} labels={{semester:'Semester',subject:'Subject',date:'Date',time:'Time',venue:'Venue'}} empty="No published exam schedules are available."/></section><section className="module-records"><h2>Published results</h2><RecordCards rows={data.results} columns={['exam','semester','subject','marks','max_marks','percentage','date']} labels={{exam:'Exam',semester:'Semester',subject:'Subject',marks:'Marks',max_marks:'Out of',percentage:'Percentage',date:'Result Date'}} empty="No published results are available."/></section></>}
+      {data&&slug==='library'&&role==='student'&&<><section className="module-records"><h2>Book catalogue</h2><RecordCards rows={data.books} columns={['book_id','title','author','available','total']} labels={{book_id:'Book ID',title:'Title',author:'Author',available:'Available copies',total:'Total copies'}} empty="No books are listed."/></section><section className="module-records"><h2>Your loans</h2><RecordCards rows={data.loans} columns={['title','author','issued','due','returned']} labels={{title:'Book',author:'Author',issued:'Issued',due:'Due date',returned:'Returned'}} empty="No book loans have been recorded."/></section></>}
+      {data&&slug==='notices'&&role==='student'&&<section className="module-records"><h2>Published notices</h2>{data.items.length?<div className="notice-list">{data.items.map(n=><article className={`notice-card ${n.important?'notice-important':''}`} key={n.id}><div className="notice-meta">{n.important&&<span className="important-label">IMPORTANT</span>}<time>{n.date}</time></div><h2>{n.title}</h2><p>{n.message}</p></article>)}</div>:<Empty text="There are no published notices yet."/>}</section>}
+
+      {data&&admin&&slug==='attendance'&&<><section className="module-form-card"><h2>Add subject</h2><DataForm fields={data.subject_fields} onSubmit={e=>save(e,`/api/admin/modules/attendance/subjects/`)} working={working}/></section><RecordCards title="Subjects" rows={data.subjects} columns={['label']} labels={{label:'Subject'}} empty="No subjects have been added yet."/></>}
+      {data&&admin&&slug==='exams'&&<section className="module-form-card"><h2>Enter or publish student results</h2><DataForm fields={data.result_fields} onSubmit={e=>save(e,`/api/admin/modules/exams/results/`)} working={working}/></section>}
+      {data&&admin&&slug==='library'&&<section className="module-form-card"><h2>Issue a book to a student</h2><DataForm fields={data.issue_fields} onSubmit={e=>save(e,`/api/admin/modules/library/issue/`)} working={working}/></section>}
+      {data&&admin&&slug==='library'&&<section className="module-records"><h2>Library loans</h2><div className="module-record-grid">{data.loans.map(l=><article className="module-record-card" key={l.id}><span className="dashboard-label">{l.student}</span><h3>{l.book_title}</h3><p>Issued {l.issued} · Due {l.due}</p>{l.returned?<span className="dashboard-status">Returned</span>:<button className="record-edit-link" onClick={()=>action('return',l.id)}>Mark returned</button>}</article>)}</div></section>}
+      {data&&admin&&data.items&&<AdminRecords data={data} role={role} slug={slug} setEditing={setEditing} remove={remove} action={action} save={save} working={working} />}
+      {editing&&<div className="react-modal-backdrop" onClick={()=>setEditing(null)}><section className="react-modal module-form-card" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setEditing(null)} aria-label="Close">×</button><h2>{editing.title}</h2><DataForm fields={editing.fields} initial={editing.initial} submit="Save changes" working={working} onSubmit={e=>save(e,editing.endpoint,editing.method)}/></section></div>}
+      {registrations&&<div className="react-modal-backdrop" onClick={()=>setRegistrations(null)}><section className="react-modal module-form-card" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setRegistrations(null)}>×</button><h2>{registrations.event} registrations</h2>{registrations.registrations.map(r=><p key={r.id}>{r.name} · {r.roll_number} <button onClick={async()=>{await action('delete-registration',r.id);action('registrations',registrations.event_id);}}>Remove</button></p>)}</section></div>}
+      {studentDetail&&<div className="react-modal-backdrop" onClick={()=>setStudentDetail(null)}><section className="react-modal module-form-card" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setStudentDetail(null)}>×</button><h2>{studentDetail.student.name}</h2><RecordValues values={studentDetail.student}/><h3>Attendance · {studentDetail.attendance_percentage}%</h3><RecordCards rows={studentDetail.attendance} columns={['subject','date','lecture','status']} labels={{subject:'Subject',date:'Date',lecture:'Lecture',status:'Status'}} empty="No attendance records."/><h3>Exam results</h3><RecordCards rows={studentDetail.results} columns={['exam','subject','marks','max_marks','published']} labels={{exam:'Exam',subject:'Subject',marks:'Marks',max_marks:'Out of',published:'Published'}} empty="No results recorded."/><h3>Library loans</h3><RecordCards rows={studentDetail.loans} columns={['title','issued','due','returned']} labels={{title:'Book',issued:'Issued',due:'Due',returned:'Returned'}} empty="No loans recorded."/></section></div>}
+    </main></PortalFrame>;
+}
+
+function AdminRecords({data,role,slug,setEditing,remove,action,save,working}) {
+  const columns=Object.keys(data.fields.reduce((a,f)=>(a[f.name]=true,a),{})); const rows=data.items || [];
+  const openEdit=(item,fields,endpoint,method='PUT',title='Edit record')=>setEditing({title,fields,initial:item.values,endpoint,method});
+  return <><section className="module-records"><div className="module-records-heading"><div><span className="section-kicker">DATABASE RECORDS</span><h2>Current records</h2></div><span className="record-count">{rows.length} record{rows.length===1?'':'s'}</span></div>{rows.length?<div className="module-record-grid">{rows.map(item=><article className="module-record-card" key={item.id}><span className="dashboard-label">{item.label}</span>{columns.map(k=>item.values[k]!==undefined&&<div className="record-field" key={k}><span>{data.fields.find(f=>f.name===k)?.label||k.replaceAll('_',' ')}</span><p>{String(item.display?.[k]??item.values[k]??'—')}</p></div>)}<div className="record-actions">{slug==='students'&&<button className="record-edit-link" onClick={()=>action('detail',item.id)}>View profile</button>}{slug==='attendance'&&<button className="record-edit-link" onClick={()=>action('student-report',item.values.student)}>Student report</button>}{slug==='events'&&<button className="record-edit-link" onClick={()=>action('registrations',item.id)}>Registrations</button>}<button className="record-edit-link" onClick={()=>openEdit(item,data.fields,`/api/${role}/modules/${slug}/${item.id}/`,'PUT',`Edit ${item.label}`)}>Edit</button><button className="record-delete-button" onClick={()=>remove(`/api/${role}/modules/${slug}/${item.id}/`)}>Delete</button></div></article>)}</div>:<Empty text="No records match this view."/>}{data.can_create&&<section className="module-form-card"><h2>Add {titleSingular(data.module.title)}</h2><DataForm fields={data.fields} onSubmit={e=>save(e,moduleUrl(role,slug))} working={working} submit="Add record"/></section>}</section>
+    {data.subject_items&&<ResourceRecords title="Subjects" rows={data.subject_items} fields={data.subject_fields} role={role} slug={slug} resource="subjects" setEditing={setEditing} remove={remove} labels={{name:'Subject',code:'Code',semester:'Semester',academic_year:'Academic Year'}} empty="No subjects have been added yet."/>}
+    {data.result_items&&<ResourceRecords title="Student results" rows={data.result_items} fields={data.result_fields} role={role} slug={slug} resource="results" setEditing={setEditing} remove={remove} labels={{student:'Student',exam_name:'Exam',semester:'Semester',subject:'Subject',marks_obtained:'Marks',max_marks:'Out of',result_date:'Result Date',published:'Published'}} empty="No student results have been entered yet."/>}
+  </>;
+}
+function ResourceRecords({title,rows,fields,role,slug,resource,setEditing,remove,labels,empty}) {return <section className="module-records"><div className="module-records-heading"><h2>{title}</h2><span className="record-count">{rows.length} record{rows.length===1?'':'s'}</span></div>{rows.length?<div className="module-record-grid">{rows.map(item=><article className="module-record-card" key={item.id}><span className="dashboard-label">{item.label}</span>{Object.entries(item.values).map(([key,value])=><div className="record-field" key={key}><span>{labels[key]||key.replaceAll('_',' ')}</span><p>{String(item.display?.[key]??value??'—')}</p></div>)}<div className="record-actions"><button className="record-edit-link" onClick={()=>setEditing({title:`Edit ${item.label}`,fields,initial:item.values,endpoint:`/api/${role}/modules/${slug}/${item.id}/?resource=${resource}`,method:'PUT'})}>Edit</button>{resource==='results'&&<button className="record-delete-button" onClick={()=>remove(`/api/${role}/modules/${slug}/${item.id}/?resource=${resource}`)}>Delete</button>}</div></article>)}</div>:<Empty text={empty}/>}</section>;}
+function titleSingular(title){return ({'Manage Attendance':'attendance record','Manage Events':'event','Manage Exams & Results':'exam schedule','Manage Library':'book','Manage Notices':'notice','Manage Students':'student'})[title]||'record';}
+function DataForm({fields=[],initial={},onSubmit,submit='Save',working=false}) {const [values,setValues]=useState(initial||{});useEffect(()=>setValues(initial||{}),[initial]);return <form className="module-form" onSubmit={onSubmit}>{fields.map(field=><Field key={field.name} field={field} value={values[field.name]??(field.type==='checkbox'?false:'')} onChange={(name,value)=>setValues(current=>({...current,[name]:value}))}/ >)}<button type="submit" className="button button-primary" disabled={working}>{working?'Saving…':submit} <span>↗</span></button></form>;}
+function RecordCards({title,rows=[],columns=[],labels={},empty}) {return <section className="module-records">{title&&<h2>{title}</h2>}{rows?.length?<div className="module-record-grid">{rows.map((row,i)=><article className="module-record-card" key={row.id??i}><RecordValues values={row} columns={columns} labels={labels}/></article>)}</div>:<Empty text={empty}/>}</section>;}
+function RecordValues({values,columns,labels={}}){return (columns||Object.keys(values)).map(k=>values[k]!==undefined&&<div className="record-field" key={k}><span>{labels[k]||k.replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase())}</span><p>{String(values[k]??'—')}</p></div>);}
+function Empty({text}){return <div className="module-empty"><span>✧</span><p>{text}</p></div>;}
+
+createRoot(document.getElementById('root')).render(<App/>);

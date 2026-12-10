@@ -1,12 +1,12 @@
 # Campus Management System
 
-A responsive campus portal built with Django templates, HTML, CSS, and a small amount of JavaScript. It provides separate student and admin experiences with a navy, teal, white, and light-grey SaaS theme.
+A responsive campus portal with a React frontend and a Django backend. It provides separate student and admin experiences with the existing navy, teal, white, and light-grey theme.
 
 ## Project Overview
 
 Students can register with their name, roll number, and password, then sign in with all three. A name and roll number pair must be unique; the same roll number can be used with a different name. Admins sign in separately with an authorized staff username and password. Authentication and sessions use Django's built-in authentication system.
 
-The project currently uses **SQLite only**. Django stores local data in `db.sqlite3` in the project directory. MySQL is not configured or required.
+The backend uses **MySQL** for campus data. Configure the connection in `.env`; database credentials must stay out of source control. Existing Django views and templates remain available for compatibility.
 
 ## The Six Modules
 
@@ -25,9 +25,10 @@ Subject management is part of Attendance, and result management is part of Exam 
 
 - Python 3.12 or a newer version supported by the project's Django 6.1 requirement. See the [Django Python compatibility guide](https://docs.djangoproject.com/en/6.1/faq/install/#what-python-version-can-i-use-with-django).
 - pip
-- No separate database server is needed; SQLite is included with Python.
+- A running MySQL server.
+- Node.js and npm to build the React frontend.
 
-The Python package list is in `requirements.txt`. Django is the only external Python package required by the project.
+The Python package list is in `requirements.txt`. React and Vite dependencies are declared in `frontend/package.json`.
 
 ## Installation and Setup
 
@@ -51,13 +52,22 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-Apply the Django migrations to initialize or update the local SQLite schema:
+Copy `.env.example` to `.env`, configure the MySQL connection and `DJANGO_SECRET_KEY`, then apply Django migrations:
 
 ```bash
 python manage.py migrate
 ```
 
-Migrations update the schema while keeping existing database records. Do not delete `db.sqlite3` if you need to keep the data already stored on your computer.
+Migrations update the schema while keeping existing database records. Do not delete your database if you need to keep its data.
+
+Build the React frontend from the project root:
+
+```powershell
+cd frontend
+npm install
+npm run build
+cd ..
+```
 
 ## Run the Project
 
@@ -67,13 +77,13 @@ Start Django's development server:
 python manage.py runserver
 ```
 
-Open the home page at <http://127.0.0.1:8000/arya/>.
+Open the React campus homepage at <http://127.0.0.1:8000/arya/>. The frontend uses Django session authentication and JSON endpoints under `/api/`.
 
 ### Account Pages
 
 - Student registration: <http://127.0.0.1:8000/student/register/> — students register with their name, roll number, and password.
 - Student login: <http://127.0.0.1:8000/student/login/> — sign in with the registered name, roll number, and password.
-- Admin login: <http://127.0.0.1:8000/campus-admin/login/> — admin registration is disabled. A developer or system administrator creates authorized accounts securely from the project environment with `python manage.py createsuperuser` (or by creating a staff user through Django's trusted management tools). Never add credentials to source code.
+- Admin login: <http://127.0.0.1:8000/campus-admin/login/> — admin registration is disabled. A developer or system administrator creates authorized accounts securely with `python manage.py createsuperuser` or another trusted Django management tool. Never add credentials to source code.
 
 Passwords are stored using Django's password hashing. Student and admin sign-in routes are separate, and dashboards check the user's role.
 
@@ -89,22 +99,14 @@ python manage.py test main
 
 ```text
 config/                 Django project settings and URL configuration
-main/                   Campus app: models, views, forms, templates, static files
+main/                   Campus app: models, views, JSON API, templates, static files
+frontend/               React app source and Vite build configuration
 main/migrations/        Database schema migrations
 manage.py               Django command-line entry point
 requirements.txt        Python dependencies
-db.sqlite3               Local SQLite database (created/used by Django)
 ```
 
-## Team Member Contributions
 
-Fill in this table with your group's names and contributions. Avoid adding passwords, secret keys, or student records.
-
-| Team member | Contribution |
-| --- | --- |
-| Member 1 |  Project coordination and integration Student profiles and authentication |
-| Member 2 | Attendance, events, and exams |
-| Member 3 | Library, notices, and interface styling |
 
 ## Sharing Notes
 

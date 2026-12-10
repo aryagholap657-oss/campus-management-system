@@ -13,7 +13,7 @@
         {% if module.slug == 'students' %}<form class="module-search" method="get"><label for="student-search">Search by name, roll number or PRN</label><div><input id="student-search" type="search" name="q" value="{{ search }}" placeholder="Search students"><button class="button button-light" type="submit">Search</button></div></form>{% endif %}
         {% if module.slug == 'attendance' and report_student %}<div class="module-shortcuts"><span>Attendance report for {{ report_student.name }}</span></div>{% endif %}
 
-        {% if module.slug != 'students' %}<section class="module-form-card">
+        {% if module.slug != 'students' or is_edit %}<section class="module-form-card">
             <h2>{{ form_title }}</h2>
             <form method="post" class="module-form">{% csrf_token %}{{ form.as_p }}<button class="button button-primary" type="submit">{{ submit_label }} <span aria-hidden="true">↗</span></button>{% if is_edit %}<a class="module-cancel" href="{% url 'admin_module' module.slug %}">Cancel</a>{% endif %}</form>
         </section>{% endif %}

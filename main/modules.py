@@ -8,7 +8,7 @@ MODULES = {
     'students': {
         'student_title': 'Student Details', 'admin_title': 'Manage Students',
         'student_description': 'View and update your student profile.',
-        'admin_description': 'Create accounts, search profiles, and manage student records.',
+        'admin_description': 'Search, view, and manage existing student records.',
         'icon': '◉', 'model': Student, 'form_class': StudentAdminForm,
         'fields': ['name', 'student_id', 'prn_number', 'email', 'mobile', 'course', 'academic_year', 'division'],
         'columns': ['student_id', 'name', 'prn_number', 'email', 'mobile', 'course', 'academic_year', 'division'],

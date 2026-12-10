@@ -15,12 +15,14 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import path
-from main import views
+from django.urls import path, re_path
+from main import api, views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('arya/', views.home, name='home'),
+    re_path(r'^(?:student/(?:login|register|dashboard|modules/[^/]+)|campus-admin/(?:login|dashboard|modules/[^/]+))(?:/)?$', views.react_app),
+    path('arya/', views.react_app, name='home'),
+    path('legacy/', views.home, name='legacy_home'),
     path('student/login/', views.student_login, name='student_login'),
     path('student/register/', views.student_register, name='student_register'),
     path('student/dashboard/', views.student_dashboard, name='student_dashboard'),
@@ -37,4 +39,11 @@ urlpatterns = [
     path('campus-admin/event-registrations/<int:registration_id>/delete/', views.admin_event_registration_delete, name='admin_event_registration_delete'),
     path('campus-admin/students/<int:student_id>/', views.admin_student_detail, name='admin_student_detail'),
     path('campus-admin/library/loans/<int:loan_id>/return/', views.admin_library_return, name='admin_library_return'),
+    path('app/', views.react_app, name='react_app'),
+    path('api/session/', api.api_session, name='api_session'),
+    path('api/auth/<slug:action>/', api.api_auth, name='api_auth'),
+    path('api/<slug:role>/modules/<slug:slug>/', api.api_module, name='api_module'),
+    path('api/<slug:role>/modules/<slug:slug>/<int:pk>/', api.api_record, name='api_record'),
+    path('api/<slug:role>/modules/<slug:slug>/<slug:action>/', api.api_action, name='api_action'),
+    path('api/<slug:role>/modules/<slug:slug>/<slug:action>/<int:pk>/', api.api_action, name='api_action_detail'),
 ]

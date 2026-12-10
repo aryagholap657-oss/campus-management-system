@@ -29,6 +29,10 @@ def home(request):
     return render(request, 'home.html')
 
 
+def react_app(request):
+    return render(request, 'react_app.html')
+
+
 def student_register(request):
     form = StudentRegistrationForm(request.POST if request.method == 'POST' else None)
     if request.method == 'POST' and form.is_valid():
