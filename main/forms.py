@@ -1,11 +1,14 @@
 from django import forms
 from django.contrib.auth import get_user_model, password_validation
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import F
 from django.utils.crypto import get_random_string
 
-from .models import ExamResult, LibraryBook, LibraryRecord, Student
+from .models import (
+    Attendance, CampusEvent, ExamResult, ExamSchedule, LibraryBook,
+    LibraryRecord, Student,
+)
 
 
 class StudentRegistrationForm(forms.ModelForm):
@@ -31,7 +34,7 @@ class StudentRegistrationForm(forms.ModelForm):
         name = cleaned.get('name')
         student_id = cleaned.get('student_id')
         if name and student_id and Student.objects.filter(
-            name__iexact=name, student_id__iexact=student_id,
+            name__iexact=name, student_id__iexact=student_id, user__isnull=False,
         ).exists():
             raise ValidationError('A student with this name and roll number is already registered.')
         password = cleaned.get('password')
@@ -49,9 +52,20 @@ class StudentRegistrationForm(forms.ModelForm):
 
     @transaction.atomic
     def save(self, commit=True):
-        student = super().save(commit=False)
         if not commit:
-            return student
+            return super().save(commit=False)
+        name = self.cleaned_data['name']
+        student_id = self.cleaned_data['student_id']
+        student = Student.objects.select_for_update().filter(
+            name__iexact=name, student_id__iexact=student_id,
+        ).order_by('pk').first()
+        if student and student.user_id:
+            raise IntegrityError('A student with this name and roll number is already registered.')
+        if student is None:
+            student = super().save(commit=False)
+        else:
+            student.name = name
+            student.student_id = student_id
         User = get_user_model()
         user = User(
             username=f'student-{get_random_string(32)}',
@@ -61,18 +75,34 @@ class StudentRegistrationForm(forms.ModelForm):
         user.save()
         student.user = user
         student.save()
-        self.save_m2m()
         return student
 
 
 class StudentAdminForm(forms.ModelForm):
     class Meta:
         model = Student
-        fields = ['name', 'student_id', 'prn_number', 'email', 'mobile', 'course', 'academic_year', 'division']
-        labels = {'student_id': 'Roll Number', 'course': 'Department'}
+        fields = [
+            'prn_number', 'name', 'student_id', 'course', 'academic_year', 'year',
+            'division', 'email', 'mobile', 'admission_date', 'address',
+        ]
+        labels = {
+            'prn_number': 'Student ID (PRN)', 'name': 'Full Name',
+            'student_id': 'Roll Number', 'course': 'Department',
+        }
+        widgets = {'admission_date': forms.DateInput(attrs={'type': 'date'})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['prn_number'].required = True
 
     def clean_student_id(self):
         return self.cleaned_data['student_id'].strip()
+
+    def clean_prn_number(self):
+        prn_number = self.cleaned_data['prn_number'].strip()
+        if Student.objects.filter(prn_number__iexact=prn_number).exclude(pk=self.instance.pk).exists():
+            raise ValidationError('This Student ID is already in use.')
+        return prn_number
 
     @transaction.atomic
     def save(self, commit=True):
@@ -88,15 +118,91 @@ class StudentAdminForm(forms.ModelForm):
         return student
 
 
+class AttendanceStudentChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, student):
+        student_id = student.prn_number or f'Record #{student.pk}'
+        department = student.course or 'Department not set'
+        year = student.academic_year or 'Year not set'
+        study_year = student.year or 'Study year not set'
+        division = student.division or 'Division not set'
+        return (
+            f'{student.name} · ID {student_id} · Roll {student.student_id} · '
+            f'{department} · {year} · {study_year} · Division {division}'
+        )
+
+
+class AttendanceAdminForm(forms.ModelForm):
+    student = AttendanceStudentChoiceField(queryset=Student.objects.none(), label='Student')
+
+    class Meta:
+        model = Attendance
+        fields = ['student', 'subject', 'date', 'lecture_number', 'status']
+        widgets = {'date': forms.DateInput(attrs={'type': 'date'})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['student'].queryset = Student.objects.order_by(
+            'course', 'academic_year', 'division', 'name', 'pk',
+        )
+
+
+class CampusEventForm(forms.ModelForm):
+    class Meta:
+        model = CampusEvent
+        fields = [
+            'title', 'category', 'description', 'event_date', 'event_time', 'end_time',
+            'location', 'organizer', 'faculty_coordinator', 'registration_deadline',
+            'max_participants', 'registration_open', 'published',
+        ]
+        widgets = {
+            'event_date': forms.DateInput(attrs={'type': 'date'}),
+            'event_time': forms.TimeInput(attrs={'type': 'time'}),
+            'end_time': forms.TimeInput(attrs={'type': 'time'}),
+            'registration_deadline': forms.DateInput(attrs={'type': 'date'}),
+        }
+
+    def clean(self):
+        cleaned = super().clean()
+        event_date = cleaned.get('event_date')
+        event_time = cleaned.get('event_time')
+        end_time = cleaned.get('end_time')
+        registration_deadline = cleaned.get('registration_deadline')
+        if event_date and registration_deadline and registration_deadline > event_date:
+            self.add_error('registration_deadline', 'The registration deadline cannot be after the event date.')
+        if event_time and end_time and end_time <= event_time:
+            self.add_error('end_time', 'The end time must be after the start time.')
+        return cleaned
+
+
+class ExamScheduleForm(forms.ModelForm):
+    class Meta:
+        model = ExamSchedule
+        fields = [
+            'exam_name', 'exam_type', 'academic_year', 'semester', 'subject',
+            'exam_date', 'exam_time', 'venue', 'max_marks', 'published',
+        ]
+        widgets = {
+            'exam_date': forms.DateInput(attrs={'type': 'date'}),
+            'exam_time': forms.TimeInput(attrs={'type': 'time'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['exam_name'].required = True
+        self.fields['exam_type'].required = True
+        self.fields['academic_year'].required = True
+
+    def clean_max_marks(self):
+        max_marks = self.cleaned_data['max_marks']
+        if max_marks <= 0:
+            raise ValidationError('Maximum marks must be greater than zero.')
+        return max_marks
+
+
 class StudentProfileForm(forms.ModelForm):
     class Meta:
         model = Student
-        fields = ['name', 'student_id', 'prn_number', 'email', 'mobile', 'course', 'academic_year', 'division']
-        labels = {'student_id': 'Roll Number', 'course': 'Department'}
-        widgets = {'student_id': forms.TextInput(attrs={'readonly': True})}
-
-    def clean_student_id(self):
-        return self.instance.student_id
+        fields = ['name', 'email', 'mobile']
 
     @transaction.atomic
     def save(self, commit=True):
@@ -110,6 +216,8 @@ class StudentProfileForm(forms.ModelForm):
 
 
 class LibraryIssueForm(forms.ModelForm):
+    student = AttendanceStudentChoiceField(queryset=Student.objects.none(), label='Student')
+
     class Meta:
         model = LibraryRecord
         fields = ['student', 'book', 'issued_date', 'due_date']
@@ -117,6 +225,12 @@ class LibraryIssueForm(forms.ModelForm):
             'issued_date': forms.DateInput(attrs={'type': 'date'}),
             'due_date': forms.DateInput(attrs={'type': 'date'}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['student'].queryset = Student.objects.order_by(
+            'course', 'academic_year', 'division', 'name', 'pk',
+        )
 
     def clean(self):
         cleaned = super().clean()
@@ -159,7 +273,10 @@ class LibraryIssueForm(forms.ModelForm):
 class LibraryBookForm(forms.ModelForm):
     class Meta:
         model = LibraryBook
-        fields = ['book_id', 'title', 'author', 'total_copies']
+        fields = [
+            'book_id', 'title', 'author', 'isbn', 'category', 'publisher',
+            'publication_year', 'total_copies', 'shelf_number',
+        ]
 
     def clean(self):
         cleaned = super().clean()
@@ -184,14 +301,24 @@ class LibraryBookForm(forms.ModelForm):
 
 
 class ExamResultForm(forms.ModelForm):
+    student = AttendanceStudentChoiceField(queryset=Student.objects.none(), label='Student')
+
     class Meta:
         model = ExamResult
-        fields = ['student', 'exam_name', 'subject', 'semester', 'marks_obtained', 'max_marks', 'result_date', 'published']
+        fields = [
+            'student', 'exam_name', 'exam_type', 'academic_year', 'subject', 'semester',
+            'marks_obtained', 'max_marks', 'result_date', 'published',
+        ]
         widgets = {'result_date': forms.DateInput(attrs={'type': 'date'})}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields['student'].queryset = Student.objects.order_by(
+            'course', 'academic_year', 'division', 'name', 'pk',
+        )
         self.fields['subject'].required = True
+        self.fields['exam_type'].required = True
+        self.fields['academic_year'].required = True
 
     def clean(self):
         cleaned = super().clean()

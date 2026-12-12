@@ -32,7 +32,9 @@ The Python package list is in `requirements.txt`. React and Vite dependencies ar
 
 ## Installation and Setup
 
-Open a terminal in the directory containing `manage.py`.
+Open a terminal in the **outer repository root**: the directory that contains `frontend/`, `config/`, `main/`, and `manage.py`.
+
+There is also a nested `Campusmanagement-Django/` directory with a separate legacy Django copy. Do not start the site from that nested directory: its settings use SQLite and its URL configuration does not serve the React app or JSON API. Keep using the outer project; no files or databases need to be removed.
 
 ### Windows PowerShell
 
@@ -71,13 +73,36 @@ cd ..
 
 ## Run the Project
 
-Start Django's development server:
+### Django-served React build
+
+Build the frontend from the outer project root:
 
 ```bash
-python manage.py runserver
+cd frontend
+npm install
+npm run build
+cd ..
 ```
 
-Open the React campus homepage at <http://127.0.0.1:8000/arya/>. The frontend uses Django session authentication and JSON endpoints under `/api/`.
+Then start Django from the outer project root:
+
+```powershell
+python manage.py runserver 127.0.0.1:8000
+```
+
+Open the campus homepage at <http://127.0.0.1:8000/>. Django serves the built React files from `main/static/main/react/`. The frontend uses Django session authentication and JSON endpoints under `/api/`.
+
+### React/Vite development mode
+
+Keep Django running in one terminal, then use a second terminal:
+
+```powershell
+cd frontend
+npm install
+npm run dev -- --host 127.0.0.1
+```
+
+Open <http://127.0.0.1:5173/>. Vite proxies `/api` requests to Django at `http://127.0.0.1:8000`; do not open the nested legacy project when using this workflow.
 
 ### Account Pages
 

@@ -3,7 +3,6 @@ from decimal import Decimal
 from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
-from django.db.models.functions import Lower
 from django.utils import timezone
 
 
@@ -22,17 +21,15 @@ class Student(models.Model):
     mobile = models.CharField(max_length=20, blank=True, verbose_name='Mobile Number')
     course = models.CharField(max_length=120, blank=True, verbose_name='Department')
     academic_year = models.CharField(max_length=30, blank=True)
+    year = models.CharField(max_length=30, blank=True, default='')
     division = models.CharField(max_length=30, blank=True)
+    admission_date = models.DateField(null=True, blank=True)
+    address = models.TextField(blank=True, default='')
 
     class Meta:
         ordering = ['name']
         verbose_name = 'student'
         verbose_name_plural = 'students'
-        constraints = [
-            models.UniqueConstraint(
-                Lower('name'), Lower('student_id'), name='unique_student_name_roll',
-            ),
-        ]
 
     def __str__(self):
         return f'{self.name} ({self.student_id})'
@@ -84,10 +81,16 @@ class Attendance(models.Model):
 
 class CampusEvent(models.Model):
     title = models.CharField(max_length=160, verbose_name='Event Name')
+    category = models.CharField(max_length=80, blank=True, default='')
     event_date = models.DateField()
     event_time = models.TimeField(null=True, blank=True, verbose_name='Time')
+    end_time = models.TimeField(null=True, blank=True)
     location = models.CharField(max_length=160, blank=True, verbose_name='Venue')
     description = models.TextField(blank=True)
+    organizer = models.CharField(max_length=120, blank=True, default='')
+    faculty_coordinator = models.CharField(max_length=120, blank=True, default='')
+    registration_deadline = models.DateField(null=True, blank=True)
+    max_participants = models.PositiveIntegerField(null=True, blank=True)
     registration_open = models.BooleanField(default=True)
     published = models.BooleanField(default=True)
 
@@ -96,6 +99,22 @@ class CampusEvent(models.Model):
 
     def __str__(self):
         return self.title
+
+    @property
+    def status(self):
+        if not self.published:
+            return 'Draft'
+        today = timezone.localdate()
+        if self.event_date < today:
+            return 'Completed'
+        if self.event_date > today:
+            return 'Upcoming'
+        now = timezone.localtime().time()
+        if self.event_time and now < self.event_time:
+            return 'Upcoming'
+        if self.end_time and now >= self.end_time:
+            return 'Completed'
+        return 'Ongoing'
 
 
 class EventRegistration(models.Model):
@@ -114,11 +133,15 @@ class EventRegistration(models.Model):
 
 
 class ExamSchedule(models.Model):
+    exam_name = models.CharField(max_length=120, blank=True, default='', verbose_name='Examination Name')
+    exam_type = models.CharField(max_length=60, blank=True, default='')
+    academic_year = models.CharField(max_length=30, blank=True, default='')
     semester = models.CharField(max_length=30)
     subject = models.ForeignKey(Subject, on_delete=models.CASCADE, related_name='exam_schedules')
     exam_date = models.DateField()
     exam_time = models.TimeField()
     venue = models.CharField(max_length=160)
+    max_marks = models.DecimalField(max_digits=7, decimal_places=2, default=100)
     published = models.BooleanField(default=True)
 
     class Meta:
@@ -131,6 +154,8 @@ class ExamSchedule(models.Model):
 class ExamResult(models.Model):
     student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='exam_results')
     exam_name = models.CharField(max_length=120)
+    exam_type = models.CharField(max_length=60, blank=True, default='')
+    academic_year = models.CharField(max_length=30, blank=True, default='')
     subject = models.ForeignKey(Subject, db_column='subject_ref_id', on_delete=models.CASCADE, related_name='exam_results')
     marks_obtained = models.DecimalField(max_digits=7, decimal_places=2)
     max_marks = models.DecimalField(max_digits=7, decimal_places=2, default=100)
@@ -155,13 +180,33 @@ class ExamResult(models.Model):
             return Decimal('0')
         return (self.marks_obtained / self.max_marks * 100).quantize(Decimal('0.01'))
 
+    @property
+    def grade(self):
+        if not self.max_marks:
+            return 'F'
+        percentage = self.marks_obtained * 100 / self.max_marks
+        if percentage >= Decimal('90'):
+            return 'A'
+        if percentage >= Decimal('80'):
+            return 'B'
+        if percentage >= Decimal('70'):
+            return 'C'
+        if percentage >= Decimal('60'):
+            return 'D'
+        return 'F'
+
 
 class LibraryBook(models.Model):
     book_id = models.CharField(max_length=40, unique=True, verbose_name='Book ID')
     title = models.CharField(max_length=180, verbose_name='Book Name')
     author = models.CharField(max_length=120)
+    category = models.CharField(max_length=80, blank=True, default='')
+    isbn = models.CharField(max_length=20, blank=True, default='')
+    publisher = models.CharField(max_length=120, blank=True, default='')
+    publication_year = models.PositiveSmallIntegerField(null=True, blank=True)
     total_copies = models.PositiveIntegerField(default=1)
     available_copies = models.PositiveIntegerField(default=1)
+    shelf_number = models.CharField(max_length=40, blank=True, default='')
 
     class Meta:
         ordering = ['title', 'author']
@@ -175,6 +220,10 @@ class LibraryBook(models.Model):
     @property
     def is_available(self):
         return self.available_copies > 0
+
+    @property
+    def status(self):
+        return 'Available' if self.is_available else 'Unavailable'
 
 
 class LibraryRecord(models.Model):

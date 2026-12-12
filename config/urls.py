@@ -20,8 +20,9 @@ from main import api, views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    re_path(r'^(?:student/(?:login|register|dashboard|modules/[^/]+)|campus-admin/(?:login|dashboard|modules/[^/]+))(?:/)?$', views.react_app),
-    path('arya/', views.react_app, name='home'),
+    re_path(r'^(?:student/(?:login|register|dashboard|profile|modules/[^/]+)|campus-admin/(?:login|dashboard|reports|modules/[^/]+))(?:/)?$', views.react_app),
+    path('', views.react_app, name='home'),
+    path('arya/', views.react_app, name='react_home'),
     path('legacy/', views.home, name='legacy_home'),
     path('student/login/', views.student_login, name='student_login'),
     path('student/register/', views.student_register, name='student_register'),
@@ -40,7 +41,9 @@ urlpatterns = [
     path('campus-admin/students/<int:student_id>/', views.admin_student_detail, name='admin_student_detail'),
     path('campus-admin/library/loans/<int:loan_id>/return/', views.admin_library_return, name='admin_library_return'),
     path('app/', views.react_app, name='react_app'),
+    path('api/public/highlights/', api.api_public_highlights, name='api_public_highlights'),
     path('api/session/', api.api_session, name='api_session'),
+    path('api/admin/overview/', api.api_admin_overview, name='api_admin_overview'),
     path('api/auth/<slug:action>/', api.api_auth, name='api_auth'),
     path('api/<slug:role>/modules/<slug:slug>/', api.api_module, name='api_module'),
     path('api/<slug:role>/modules/<slug:slug>/<int:pk>/', api.api_record, name='api_record'),

@@ -3,12 +3,13 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#F4F7FA"><title>Student Dashboard | Our Campus</title>
+    <meta name="theme-color" content="#0B2945"><title>Student Dashboard | Campus Management System</title>
+    <link rel="icon" type="image/svg+xml" href="{% static 'main/brand/favicon.svg' %}">
     <link rel="stylesheet" href="{% static 'main/style.css' %}?v=20261206">
 </head>
 <body class="portal-page dashboard-page">
     <header class="portal-header">
-        <a class="brand" href="{% url 'home' %}"><span class="brand-mark">✿</span> our campus</a>
+        <a class="portal-brand" href="{% url 'home' %}"><img class="campus-logo-lockup" src="{% static 'main/brand/campus-logo.svg' %}" alt="Campus Management System — Smart Campus. Better Tomorrow."></a>
         <div class="dashboard-nav-actions"><span class="dashboard-nav-name">Hi, {{ student_name }}</span><form method="post" action="{% url 'student_logout' %}">{% csrf_token %}<button class="logout-button" type="submit">Log out <span aria-hidden="true">↗</span></button></form></div>
     </header>
     <main class="dashboard-frame">

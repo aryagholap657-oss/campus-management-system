@@ -3,11 +3,12 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#F4F7FA"><title>Student Login | Our Campus</title>
+    <meta name="theme-color" content="#0B2945"><title>Student Login | Campus Management System</title>
+    <link rel="icon" type="image/svg+xml" href="{% static 'main/brand/favicon.svg' %}">
     <link rel="stylesheet" href="{% static 'main/style.css' %}?v=20261206">
 </head>
 <body class="portal-page">
-    <header class="portal-header"><a class="brand" href="{% url 'home' %}"><span class="brand-mark">✿</span> our campus</a><a class="portal-home-link" href="{% url 'home' %}">← Back to home</a></header>
+    <header class="portal-header"><a class="portal-brand" href="{% url 'home' %}"><img class="campus-logo-lockup" src="{% static 'main/brand/campus-logo.svg' %}" alt="Campus Management System — Smart Campus. Better Tomorrow."></a><a class="portal-home-link" href="{% url 'home' %}">← Back to home</a></header>
     <main class="portal-main">
         <section class="portal-card">
             <span class="portal-icon" aria-hidden="true">◉</span>

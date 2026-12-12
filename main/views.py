@@ -12,6 +12,7 @@ from django.forms import modelform_factory
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .forms import (
@@ -72,7 +73,7 @@ def student_login(request):
         profile = Student.objects.select_related('user').filter(
             name__iexact=name, student_id__iexact=roll_number, user__isnull=False,
         ).first()
-        if profile and profile.user.check_password(password) and not profile.user.is_staff and not profile.user.is_superuser:
+        if profile and profile.user.check_password(password) and profile.user.is_active and not profile.user.is_staff and not profile.user.is_superuser:
             user = profile.user
             auth_login(request, user)
             return redirect('student_dashboard')
@@ -518,7 +519,7 @@ def admin_library_return(request, loan_id):
         loan = get_object_or_404(LibraryRecord.objects.select_for_update().select_related('book'), pk=loan_id)
         if not loan.returned:
             loan.returned = True
-            loan.returned_date = date.today()
+            loan.returned_date = timezone.localdate()
             loan.save(update_fields=['returned', 'returned_date'])
             if loan.book_id:
                 LibraryBook.objects.filter(pk=loan.book_id).update(available_copies=models.F('available_copies') + 1)
