@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build --configLoader runner"
+    "build": "vite build"
   },
   "dependencies": {
     "lucide-react": "^1.89.0",
